@@ -16,7 +16,15 @@ final class TCWSClient: ObservableObject {
     @Published var currentCue: CueModel?
     @Published var nextCue: CueModel?
     @Published var currentPosition: ShowPositionModel?
-    @Published var activeShow: ShowModel?
+    /// Aktive Show, gefiltert auf das eingestellte Gewerk.
+    @Published private(set) var activeShow: ShowModel?
+    /// Crew-Positionen je Gewerk, wie am Server gepflegt.
+    @Published private(set) var gewerkPositions: [String: [String]] = [:]
+    @Published private(set) var viewer = Viewer(blocked: true)
+    @Published private(set) var access = Access.stored
+    /// Zugangsschutz am Server aktiv? `nil`, solange noch nie abgefragt. Wird gemerkt, damit
+    /// ein Funkloch beim Start die Cues nicht ausblendet.
+    @Published private(set) var isGated = UserDefaults.standard.object(forKey: "serverGated") as? Bool
     @Published var currentTc: String = "--:--:--:--"
     @Published var lastError: String?
     /// Aufgabenlisten, die in diesem Durchlauf schon fällig wurden (bleiben sichtbar, bis sie erledigt sind).
@@ -28,6 +36,9 @@ final class TCWSClient: ObservableObject {
     /// Bei gesperrtem Handy sieht niemand die Anzeige: seltener auffrischen, spart Akku.
     var isInBackground = false
 
+    /// Ungefilterte Show und Cue: Aufgabenlisten hängen auch an Cues anderer Gewerke.
+    private var serverShow: ShowModel?
+    private var serverCue: CueModel?
     private var task: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var displayTask: Task<Void, Never>?
@@ -41,6 +52,8 @@ final class TCWSClient: ObservableObject {
     // Thread-safe snapshot written by background receive task,
     // read by the main-actor display timer.
     private let snapshot = TCSnapshot()
+
+    init() { refreshViewer() }
 
     // MARK: - Public API
 
@@ -79,6 +92,7 @@ final class TCWSClient: ObservableObject {
         wsDelegate = nil
         previousCue = nil
         currentCue = nil
+        serverCue = nil
         nextCue = nil
         currentPosition = nil
         currentTc = "--:--:--:--"
@@ -113,6 +127,7 @@ final class TCWSClient: ObservableObject {
                 self.reconnectDelay = 2
                 self.startDisplayTimer()
                 Task { await self.reloadShow() }
+                Task { await self.loadConfig() }
             }
         }
         wsDelegate = delegate
@@ -136,17 +151,117 @@ final class TCWSClient: ObservableObject {
             let (data, response) = try await URLSession.shared.data(from: url)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { return }
             let show = try JSONDecoder().decode(ShowModel.self, from: data)
-            if show.id != activeShow?.id { triggeredChecklistIds = [] }
-            activeShow = show
+            if show.id != serverShow?.id { triggeredChecklistIds = [] }
+            serverShow = show
+            applyFilter()
             updateTriggeredChecklists()
         } catch {
             lastError = error.localizedDescription
         }
     }
 
+    func positions(for gewerk: String?) -> [String] {
+        guard let gewerk else { return [] }
+        return gewerkPositions[gewerk] ?? Gewerk.all.first { $0.id == gewerk }?.positions ?? []
+    }
+
+    /// Alle Cues der Show, auch die anderer Gewerke. Nur um Aufgabenlisten einzuordnen,
+    /// die an einem ausgeblendeten Cue hängen.
+    var allCues: [CueModel] { serverShow?.cues ?? [] }
+
+    /// Geändertes Gewerk aus den Einstellungen übernehmen.
+    func refreshViewer() {
+        let access = Access.stored
+        if access != self.access { self.access = access }
+
+        var next = Viewer.stored
+        if isGated != false {
+            next = access?.limit(next) ?? Viewer(blocked: true)
+        }
+        guard next != viewer else { return }
+        viewer = next
+        applyFilter()
+        let s = snapshot.read()
+        showCues(current: s.cur, next: s.next, tc: s.tc)
+    }
+
+    /// Anmeldung nötig: kein Passwort eingegeben oder noch keine Position gewählt.
+    var needsLogin: Bool { isGated == true && viewer.blocked }
+
+    enum LoginError: LocalizedError {
+        case wrongPassword, unreachable
+
+        var errorDescription: String? {
+            switch self {
+            case .wrongPassword: "Passwort nicht erkannt."
+            case .unreachable: "Server nicht erreichbar."
+            }
+        }
+    }
+
+    func login(password: String) async throws {
+        guard let url = httpURL(path: "/api/config/login") else { throw LoginError.unreachable }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["password": password])
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse
+        else { throw LoginError.unreachable }
+        if http.statusCode == 401 { throw LoginError.wrongPassword }
+        guard http.statusCode == 200, let access = try? JSONDecoder().decode(Access.self, from: data) else {
+            throw LoginError.unreachable
+        }
+        Viewer(gewerk: access.gewerk ?? "").store()
+        Access.stored = access
+        refreshViewer()
+    }
+
+    func logout() {
+        Access.stored = nil
+        Viewer().store()
+        refreshViewer()
+    }
+
+    private func applyFilter() {
+        let filtered = serverShow.map(viewer.filter)
+        if filtered != activeShow { activeShow = filtered }
+    }
+
+    private func showCues(current: CueModel?, next: CueModel?, tc: String) {
+        serverCue = current
+        var (current, next) = (current, next)
+        if !viewer.showsEverything {
+            (current, next) = Viewer.around(tc, in: activeShow?.cues ?? [])
+        }
+        if current != currentCue { currentCue = current }
+        if next != nextCue { nextCue = next }
+    }
+
+    private func loadConfig() async {
+        guard let url = httpURL(path: "/api/config"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let config = try? JSONDecoder().decode(ConfigModel.self, from: data)
+        else {
+            // Ohne diese Angabe bleiben die Cues ausgeblendet, also dranbleiben
+            guard isGated == nil, connectionState == .connected else { return }
+            try? await Task.sleep(for: .seconds(3))
+            return await loadConfig()
+        }
+        let positions = config.gewerkPositions ?? [:]
+        if positions != gewerkPositions { gewerkPositions = positions }
+        let gated = config.access?.gated ?? false
+        if gated != isGated {
+            isGated = gated
+            UserDefaults.standard.set(gated, forKey: "serverGated")
+            refreshViewer()
+        }
+    }
+
     func updateTriggeredChecklists(at time: Date = Date()) {
-        guard let activeShow else { return }
-        let due = ChecklistSchedule.dueIds(show: activeShow, currentCue: currentCue, time: time)
+        guard let serverShow else { return }
+        let due = ChecklistSchedule.dueIds(show: serverShow, currentCue: serverCue, time: time)
         if !due.isSubset(of: triggeredChecklistIds) { triggeredChecklistIds.formUnion(due) }
     }
 
@@ -161,7 +276,7 @@ final class TCWSClient: ObservableObject {
     }
 
     func setChecklistItem(checklistId: String, itemId: String, checked: Bool) async {
-        guard var show = activeShow,
+        guard var show = serverShow,
               var checklists = show.checklists,
               let checklistIndex = checklists.firstIndex(where: { $0.id == checklistId }),
               let itemIndex = checklists[checklistIndex].items.firstIndex(where: { $0.id == itemId }),
@@ -170,7 +285,8 @@ final class TCWSClient: ObservableObject {
 
         checklists[checklistIndex].items[itemIndex].checked = checked
         show.checklists = checklists
-        activeShow = show
+        serverShow = show
+        applyFilter()
 
         do {
             var request = URLRequest(url: url)
@@ -244,8 +360,7 @@ final class TCWSClient: ObservableObject {
         let s = snapshot.read()
         if s.tc != currentTc { currentTc = s.tc }
         if s.prev != previousCue { previousCue = s.prev }
-        if s.cur != currentCue { currentCue = s.cur }
-        if s.next != nextCue { nextCue = s.next }
+        showCues(current: s.cur, next: s.next, tc: s.tc)
         if s.position != currentPosition { currentPosition = s.position }
     }
 
@@ -253,9 +368,10 @@ final class TCWSClient: ObservableObject {
 
     private func handleCueFire(_ ev: CueFireEvent) {
         previousCue = ev.previousCue
-        currentCue = ev.cue
-        nextCue = ev.nextCue
-        onCueFire?(ev.cue, ev.nextCue)
+        showCues(current: ev.cue, next: ev.nextCue, tc: ev.tc)
+        // Kein Alarm für Cues anderer Gewerke
+        guard viewer.sees(gewerk: ev.cue.gewerk, positions: ev.cue.positions) else { return }
+        onCueFire?(ev.cue, nextCue)
     }
 
     func handleDisconnect(error: String? = nil) {
@@ -312,6 +428,7 @@ final class TCWSClient: ObservableObject {
                     // Andere Show geladen (von Hand oder automatisch vom Tonstack)
                     // (nicht warten: Timecode muss weiter ankommen)
                     Task { await client?.reloadShow() }
+                    Task { await client?.loadConfig() }
 
                 case "SHOW_RESET":
                     await MainActor.run { client?.handleShowReset() }

@@ -9,6 +9,8 @@ struct CueModel: Codable, Identifiable, Equatable {
     let title: String
     let message: String
     let color: String       // hex "#rrggbb"
+    var gewerk: String?     // nil = für alle
+    var positions: [String]? // leer = ganzes Gewerk
 
     var swiftUIColor: Color {
         Color(hex: color) ?? .accentColor
@@ -39,6 +41,8 @@ struct ChecklistModel: Codable, Identifiable, Equatable {
     let title: String
     let trigger: ChecklistTriggerModel
     var items: [ChecklistItemModel]
+    var gewerk: String?
+    var positions: [String]?
 
     var isComplete: Bool {
         !items.isEmpty && items.allSatisfy(\.checked)
@@ -48,9 +52,19 @@ struct ChecklistModel: Codable, Identifiable, Equatable {
 struct ShowModel: Codable, Identifiable, Equatable {
     let id: String
     let name: String
-    let cues: [CueModel]
+    var cues: [CueModel]
     let positions: [ShowPositionModel]
     var checklists: [ChecklistModel]?
+}
+
+/// Ausschnitt aus GET /api/config
+struct ConfigModel: Codable {
+    struct AccessState: Codable {
+        let gated: Bool?
+    }
+
+    let gewerkPositions: [String: [String]]?
+    let access: AccessState?
 }
 
 struct TCUpdateEvent: Codable {

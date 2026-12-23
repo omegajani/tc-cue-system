@@ -80,7 +80,7 @@ struct LiveView: View {
                         .lineLimit(3)
                 }
             } else {
-                Text("Keine Cues geladen")
+                Text(client.viewer.label.map { "Keine Cues für \($0)" } ?? "Keine Cues geladen")
                     .font(.custom("Lexend", size: 18).weight(.semibold))
                     .foregroundStyle(.secondary)
             }
@@ -418,7 +418,8 @@ struct LiveView: View {
         let cueEntries = cues.map { LiveQueueEntry.cue($0) }
         let checklistEntries = (client.activeShow?.checklists ?? [])
             .map { LiveQueueEntry.checklist($0) }
-        return (cueEntries + checklistEntries).sorted { $0.sortPosition(cues: cues) < $1.sortPosition(cues: cues) }
+        let allCues = client.allCues
+        return (cueEntries + checklistEntries).sorted { $0.sortPosition(cues: allCues) < $1.sortPosition(cues: allCues) }
     }
 
     private var sortedCues: [CueModel] {
@@ -438,7 +439,7 @@ struct LiveView: View {
         case "before-first-cue": return "Vor erstem Cue"
         case "time": return "Um \(checklist.trigger.time ?? "--:--")"
         case "after-cue":
-            let cue = sortedCues.first { $0.id == checklist.trigger.cueId }
+            let cue = client.allCues.first { $0.id == checklist.trigger.cueId }
             return "Nach \(cue?.title ?? "Cue")"
         default: return "Aufgabenliste"
         }
@@ -512,7 +513,7 @@ struct LiveView: View {
 
     private var statusText: String {
         switch client.connectionState {
-        case .connected: "Verbunden"
+        case .connected: client.viewer.label ?? "Verbunden"
         case .connecting: "Verbinde..."
         case .disconnected: "Getrennt"
         }

@@ -6,7 +6,13 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            LiveView()
+            Group {
+                if client.needsLogin {
+                    LoginView(client: client, access: client.access, positions: client.positions(for: client.access?.gewerk))
+                } else {
+                    LiveView()
+                }
+            }
                 .tag(0)
                 .tabItem {
                     Label("Live", systemImage: "dot.radiowaves.left.and.right")

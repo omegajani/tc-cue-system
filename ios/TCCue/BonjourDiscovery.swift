@@ -48,7 +48,7 @@ final class BonjourDiscovery: ObservableObject {
 
             let server = DiscoveredServer(
                 id: "\(ip):\(port)",
-                name: "TC Cue System",
+                name: "QLyst",
                 host: ip,
                 port: port
             )

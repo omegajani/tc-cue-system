@@ -192,6 +192,9 @@ open TCCue.xcodeproj
 
 - **Vor der Show:** App öffnen und erst sperren, wenn das Banner zu sehen ist. Aus dem
   Hintergrund darf iOS es nicht starten.
+- **Anmeldung:** Ist am Server ein Admin-Passwort gesetzt, fragt die App nach dem Passwort.
+  Es gelten dieselben Rollen wie in der Web-App: Admin sieht alles, Meister das eigene
+  Gewerk, sonst wählt man eine Position. Gespeichert wird nur die Rolle, nicht das Passwort.
 - **Freigaben:** lokales Netzwerk, Live-Aktivitäten, Mitteilungen und Standort („Beim
   Verwenden der App“). Der Standort wird weder gespeichert noch gesendet. Ohne ihn lehnt
   iOS Banner-Updates bei gesperrtem Handy ab.

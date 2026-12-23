@@ -25,6 +25,12 @@ struct SettingsView: View {
                     discoveredServersSection
                 }
 
+                ViewerSection(
+                    client: client,
+                    access: client.access,
+                    isGated: client.isGated == true,
+                    serverPositions: client.gewerkPositions
+                )
                 feedbackSection
                 backgroundSection
                 statusSection
@@ -133,7 +139,7 @@ struct SettingsView: View {
                     }
                 }
                 if keeper.locationMissing {
-                    Text("Standort ist für TC Cue nicht erlaubt. Ohne ihn aktualisiert iOS das Banner bei gesperrtem Handy nicht. Bitte in den iOS-Einstellungen „Beim Verwenden der App“ wählen.")
+                    Text("Standort ist für QLyst nicht erlaubt. Ohne ihn aktualisiert iOS das Banner bei gesperrtem Handy nicht. Bitte in den iOS-Einstellungen „Beim Verwenden der App“ wählen.")
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
@@ -143,7 +149,7 @@ struct SettingsView: View {
                         notificationsDenied = await !HapticManager.requestPermission()
                     }
                 if notificationsDenied {
-                    Text("Mitteilungen sind für TC Cue ausgeschaltet. Bitte in den iOS-Einstellungen erlauben.")
+                    Text("Mitteilungen sind für QLyst ausgeschaltet. Bitte in den iOS-Einstellungen erlauben.")
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
@@ -255,6 +261,61 @@ struct SettingsView: View {
         components.query = nil
         components.fragment = nil
         return components.url
+    }
+}
+
+/// Eigene Ansicht, damit der laufende Timecode ein offenes Auswahlmenü nicht neu zeichnet.
+/// Deshalb kommt der Client nur als Verweis herein, nicht als beobachtetes Objekt.
+private struct ViewerSection: View {
+    let client: TCWSClient
+    let access: Access?
+    let isGated: Bool
+    let serverPositions: [String: [String]]
+
+    @AppStorage(Viewer.gewerkKey) private var gewerk = ""
+    @AppStorage(Viewer.positionKey) private var position = ""
+
+    var body: some View {
+        Section {
+            if isGated {
+                if let access {
+                    LabeledContent("Angemeldet als") { Text(access.label) }
+                } else {
+                    Text("Nicht angemeldet. Passwort im Tab „Live“ eingeben.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if !isGated || access?.level == .admin {
+                Picker("Gewerk", selection: $gewerk) {
+                    Text("Alle").tag("")
+                    ForEach(Gewerk.all) { Text($0.label).tag($0.id) }
+                }
+                .onChange(of: gewerk) { _, _ in position = "" }
+            }
+
+            if !gewerk.isEmpty, !isGated || access != nil {
+                Picker("Position", selection: $position) {
+                    // Das Positions-Passwort gibt nur einzelne Positionen frei
+                    if !isGated || access?.level != .position { Text("Alle").tag("") }
+                    ForEach(positions, id: \.self) { Text($0).tag($0) }
+                }
+            }
+
+            if isGated, access != nil {
+                Button("Abmelden", role: .destructive) { client.logout() }
+            }
+        } header: {
+            Text("Meine Cues")
+        } footer: {
+            Text("Gilt für Live-Ansicht, Banner, Aufgaben und Alarm auf diesem Gerät. Cues ohne Gewerk sehen alle.")
+        }
+    }
+
+    private var positions: [String] {
+        let known = client.positions(for: gewerk)
+        // Gewählte Position auch dann anbieten, wenn sie am Server entfernt wurde
+        return position.isEmpty || known.contains(position) ? known : known + [position]
     }
 }
 

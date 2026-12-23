@@ -179,6 +179,27 @@ Im Dauerbetrieb läuft der Server als systemd-User-Dienst (`tc-cue-system`); der
 lädt der Server die zuletzt aktive Show und öffnet die gespeicherte TC-Quelle
 selbst — ein Browser ist dafür nicht erforderlich.
 
+## iOS-App
+
+Zeigt Cue, Timecode und fällige Aufgaben als Live Activity auf dem Sperrbildschirm und in
+der Dynamic Island. Aufgaben lassen sich dort direkt abhaken.
+
+```bash
+cd ios
+xcodegen generate   # nur nach Änderungen an project.yml
+open TCCue.xcodeproj
+```
+
+- **Vor der Show:** App öffnen und erst sperren, wenn das Banner zu sehen ist. Aus dem
+  Hintergrund darf iOS es nicht starten.
+- **Freigaben:** lokales Netzwerk, Live-Aktivitäten, Mitteilungen und Standort („Beim
+  Verwenden der App“). Der Standort wird weder gespeichert noch gesendet. Ohne ihn lehnt
+  iOS Banner-Updates bei gesperrtem Handy ab.
+- **Laufzeit:** bis 45 Minuten nach dem letzten Timecode, mit „Für die Show bereithalten“
+  5 Stunden.
+- **Ohne bezahlten Apple-Account** läuft die Installation nach 7 Tagen ab und muss per
+  Xcode erneuert werden. Push-Updates sind damit nicht möglich.
+
 ## Gemeinsam entwickeln
 
 Vor der Arbeit den aktuellen Stand laden:
@@ -213,5 +234,6 @@ server/       Node.js-Server (TypeScript): Cue-Engine, TC-Eingänge, API, WebSoc
 web-ui/       Browser-Oberfläche (eine index.html) inkl. App-Icon
 scripts/      Installation, Start/Stop, Updates, Show-Abgleich (sync-show.mjs)
 .githooks/    pre-commit / post-merge für den Show-Abgleich
-ios/, android/  native Projekt-Gerüste für spätere Weiterentwicklung
+ios/            iOS-App mit Live Activity (siehe „iOS-App“)
+android/        natives Projekt-Gerüst für spätere Weiterentwicklung
 ```

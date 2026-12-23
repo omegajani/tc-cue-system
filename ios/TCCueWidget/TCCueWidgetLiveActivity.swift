@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import WidgetKit
 import SwiftUI
 
@@ -13,14 +14,14 @@ struct TCCueWidgetLiveActivity: Widget {
                         Circle()
                             .fill(hexColor(context.state.currentCueColor))
                             .frame(width: 8, height: 8)
-                        Text(context.isStale ? "SYNC" : (context.state.isTcRunning ? "LIVE" : "TC"))
+                        StatusText(state: context.state, isStale: context.isStale, idle: "TC")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
                             .foregroundStyle(context.isStale ? .orange : .white.opacity(0.72))
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    LiveTimecodeText(state: context.state, size: 12, mode: .full)
-                        .foregroundStyle(.white.opacity(0.82))
+                    LiveTimecodeText(state: context.state, isStale: context.isStale, size: 12, mode: .full)
+                        .foregroundStyle(.white.opacity(context.isStale ? 0.45 : 0.82))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -31,8 +32,10 @@ struct TCCueWidgetLiveActivity: Widget {
                             .minimumScaleFactor(0.82)
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                        if let next = context.state.nextCueTitle,
-                           let nextTc = context.state.nextCueTc {
+                        if let task = context.state.task {
+                            TaskRow(task: task)
+                        } else if let next = context.state.nextCueTitle,
+                                  let nextTc = context.state.nextCueTc {
                             HStack(spacing: 6) {
                                 Text("DANACH")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
@@ -58,13 +61,15 @@ struct TCCueWidgetLiveActivity: Widget {
                     .fill(context.isStale ? .orange : hexColor(context.state.currentCueColor))
                     .frame(width: 9, height: 9)
             } compactTrailing: {
-                LiveTimecodeText(state: context.state, size: 11, mode: .compact)
-                    .frame(minWidth: 38)
+                LiveTimecodeText(state: context.state, isStale: context.isStale, size: 11, mode: .compact)
+                    .foregroundStyle(context.isStale ? .orange : .white)
+                    .frame(minWidth: 38, maxWidth: 56)
             } minimal: {
                 Circle()
-                    .fill(hexColor(context.state.currentCueColor))
+                    .fill(context.isStale ? .orange : hexColor(context.state.currentCueColor))
                     .frame(width: 11, height: 11)
             }
+            .widgetURL(openURL(context.state))
             .keylineTint(hexColor(context.state.currentCueColor))
         }
     }
@@ -82,20 +87,20 @@ private struct LockScreenView: View {
                 Capsule()
                     .fill(hexColor(state.currentCueColor))
                     .frame(width: 20, height: 5)
-                Text(isStale ? "SYNC" : (state.isTcRunning ? "LIVE" : "TIMECODE"))
+                StatusText(state: state, isStale: isStale, idle: "TIMECODE")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(0.8)
                     .foregroundStyle(isStale ? .orange : hexColor(state.currentCueColor))
                 Spacer(minLength: 8)
-                LiveTimecodeText(state: state, size: 13, mode: .full)
-                    .foregroundStyle(.white.opacity(0.82))
+                LiveTimecodeText(state: state, isStale: isStale, size: 13, mode: .full)
+                    .foregroundStyle(.white.opacity(isStale ? 0.45 : 0.82))
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(state.currentCueTitle)
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
-                    .lineLimit(2)
+                    .lineLimit(state.task == nil ? 2 : 1)
                 Spacer(minLength: 6)
                 if let cueTc = state.currentCueTc {
                     Text(shortTc(cueTc))
@@ -124,15 +129,75 @@ private struct LockScreenView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.4))
             }
+
+            if let task = state.task {
+                TaskRow(task: task)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
+        .widgetURL(openURL(state))
         .activityBackgroundTint(Color(red: 0.035, green: 0.035, blue: 0.05))
         .activitySystemActionForegroundColor(.white)
     }
 }
 
+// MARK: - Aufgabe abhaken
+
+private struct TaskRow: View {
+    let task: TCCueActivityAttributes.PendingTask
+
+    var body: some View {
+        Button(intent: CompleteTaskIntent(task: task)) {
+            HStack(spacing: 9) {
+                Image(systemName: task.failed ? "exclamationmark.circle" : "circle")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(task.failed ? .orange : .teal)
+                Text(task.itemText)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 4)
+                Text(task.failed ? "Nicht gespeichert" : task.openCount == 1 ? "letzter Punkt" : "\(task.openCount) offen")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundStyle(task.failed ? .orange : .teal)
+                    .layoutPriority(1)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .background(.teal.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(task.itemText) abhaken")
+        .accessibilityHint(task.checklistTitle)
+    }
+}
+
 // MARK: - Helpers
+
+/// Tipp auf das Banner: zur fälligen Aufgabenliste, sonst zum aktuellen Cue.
+private func openURL(_ state: TCCueActivityAttributes.ContentState) -> URL? {
+    let base = URL(string: "qlyst://live")
+    guard let task = state.task else { return base }
+    return base?.appending(path: task.checklistId)
+}
+
+/// Nennt immer die Uhrzeit des letzten Updates. So ist auch dann erkennbar, dass die
+/// Anzeige alt ist, wenn iOS sie noch nicht als veraltet neu gezeichnet hat.
+private struct StatusText: View {
+    let state: TCCueActivityAttributes.ContentState
+    let isStale: Bool
+    let idle: String
+
+    var body: some View {
+        if isStale {
+            Text("STAND \(state.receivedAt, format: .dateTime.hour().minute())")
+        } else {
+            Text("\(state.isTcRunning ? "LIVE" : idle) · \(state.receivedAt, format: .dateTime.hour().minute())")
+        }
+    }
+}
 
 private struct LiveTimecodeText: View {
     enum Mode {
@@ -141,13 +206,21 @@ private struct LiveTimecodeText: View {
     }
 
     let state: TCCueActivityAttributes.ContentState
+    let isStale: Bool
     let size: CGFloat
     let mode: Mode
 
+    private var runsUntil: Date {
+        state.receivedAt.addingTimeInterval(TCCueActivityAttributes.staleAfter)
+    }
+
     var body: some View {
         Group {
-            if state.isTcRunning, let anchor = state.tcAnchorDate {
-                Text(anchor, style: .timer)
+            // Der Zähler hat ein festes Ende und bleibt dort von selbst stehen: iOS meldet
+            // `isStale` oft erst Minuten später, der echte Timecode kann dann längst
+            // stehen oder in einen anderen Song gesprungen sein.
+            if !isStale, state.isTcRunning, let anchor = state.tcAnchorDate, anchor < runsUntil {
+                Text(timerInterval: anchor...runsUntil, countsDown: false)
             } else {
                 Text(mode == .compact ? shortTc(state.currentTc) : state.currentTc)
             }
@@ -156,6 +229,9 @@ private struct LiveTimecodeText: View {
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.72)
+        // Der mitlaufende Zähler beansprucht die ganze Breite und steht sonst links.
+        .multilineTextAlignment(.trailing)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 }
 

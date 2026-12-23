@@ -16,6 +16,24 @@
     <string>1.0</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>qlyst</string>
+            </array>
+        </dict>
+    </array>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>audio</string>
+        <string>location</string>
+    </array>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Nur damit hält iOS die Cue-Anzeige auf dem Sperrbildschirm aktuell. Der Standort wird weder gespeichert noch gesendet.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>TC Cue verbindet sich mit dem Theater-Timecode-Server im lokalen Netzwerk.</string>
     <key>NSBonjourServices</key>

@@ -70,6 +70,11 @@ struct CueFireEvent: Codable {
     let nextCue: CueModel?
 }
 
+extension Notification.Name {
+    /// Eine Aufgabe wurde über die Live Activity abgehakt.
+    static let checklistChangedOutsideApp = Notification.Name("checklistChangedOutsideApp")
+}
+
 struct WSTypeSniff: Codable {
     let type: String
 }

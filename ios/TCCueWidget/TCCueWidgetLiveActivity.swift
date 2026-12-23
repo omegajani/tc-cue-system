@@ -18,19 +18,24 @@ struct TCCueWidgetLiveActivity: Widget {
                             .font(.system(size: 10, weight: .bold, design: .rounded))
                             .foregroundStyle(context.isStale ? .orange : .white.opacity(0.72))
                     }
+                    .padding(.leading, 6) // sonst schneidet die Rundung an
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     LiveTimecodeText(state: context.state, isStale: context.isStale, size: 12, mode: .full)
                         .foregroundStyle(.white.opacity(context.isStale ? 0.45 : 0.82))
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(context.state.currentCueTitle)
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.82)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 8) {
+                            Text(context.state.currentCueTitle)
+                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            StopButton()
+                        }
 
                         if let task = context.state.task {
                             TaskRow(task: task)
@@ -63,7 +68,8 @@ struct TCCueWidgetLiveActivity: Widget {
             } compactTrailing: {
                 LiveTimecodeText(state: context.state, isStale: context.isStale, size: 11, mode: .compact)
                     .foregroundStyle(context.isStale ? .orange : .white)
-                    .frame(minWidth: 38, maxWidth: 56)
+                    // Keine Mindestbreite: Auf schmalen Inseln würde sonst abgeschnitten
+                    .frame(maxWidth: 48)
             } minimal: {
                 Circle()
                     .fill(context.isStale ? .orange : hexColor(context.state.currentCueColor))
@@ -94,6 +100,7 @@ private struct LockScreenView: View {
                 Spacer(minLength: 8)
                 LiveTimecodeText(state: state, isStale: isStale, size: 13, mode: .full)
                     .foregroundStyle(.white.opacity(isStale ? 0.45 : 0.82))
+                StopButton()
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -139,6 +146,24 @@ private struct LockScreenView: View {
         .widgetURL(openURL(state))
         .activityBackgroundTint(Color(red: 0.035, green: 0.035, blue: 0.05))
         .activitySystemActionForegroundColor(.white)
+    }
+}
+
+// MARK: - Mithören beenden
+
+private struct StopButton: View {
+    var body: some View {
+        Button(intent: StopListeningIntent()) {
+            Text("Beenden")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(.white.opacity(0.16), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel("Mithören beenden")
     }
 }
 
@@ -191,11 +216,10 @@ private struct StatusText: View {
     let idle: String
 
     var body: some View {
-        if isStale {
-            Text("STAND \(state.receivedAt, format: .dateTime.hour().minute())")
-        } else {
-            Text("\(state.isTcRunning ? "LIVE" : idle) · \(state.receivedAt, format: .dateTime.hour().minute())")
-        }
+        // Veraltet heißt: iOS hat die App angehalten oder abgeschossen
+        Text("\(isStale ? "ANGEHALTEN" : state.isTcRunning ? "LIVE" : idle) · \(state.receivedAt, format: .dateTime.hour().minute())")
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 

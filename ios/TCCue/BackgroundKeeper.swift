@@ -13,22 +13,23 @@ import UIKit
 ///   reicht sie nicht, iOS lehnt Banner-Updates dann ab („only playing background media
 ///   so is forbidden to update activity"). Musik anderer Apps läuft weiter.
 ///
-/// iOS kann beides unterbrechen (App weggewischt). Das Banner zeigt dann „STAND hh:mm".
+/// Läuft nur, solange der Nutzer mithört. Schießt iOS die App ab, zeigt das Banner
+/// „ANGEHALTEN · hh:mm".
 @MainActor
 final class BackgroundKeeper: NSObject, ObservableObject {
-    /// Nach dem letzten Timecode weiterlaufen, damit die Pause den Betrieb nicht beendet.
-    static let afterTimecode: TimeInterval = 45 * 60
-    /// Dauer, wenn vor der Show von Hand eingeschaltet wird.
-    static let showLength: TimeInterval = 5 * 3600
-
-    @Published private(set) var activeUntil: Date?
-    @Published private(set) var isArmed = false
+    @Published private(set) var isListening = false
+    /// Wann es von selbst endet, wenn kein Timecode mehr kommt.
+    @Published private(set) var endsAt: Date?
+    @Published private(set) var isTimecodeRunning = false
     @Published private(set) var lastError: String?
     /// Ohne Standortfreigabe bleibt das Banner bei gesperrtem Handy stehen.
     @Published private(set) var locationMissing = false
 
-    private var armedUntil: Date?
-    private var timecodeUntil: Date?
+    private var startedAt = Date()
+    private var lastTimecodeAt: Date?
+    /// Letzter Cue war durch, als der Timecode zuletzt lief. Bleibt so, wenn danach jemand
+    /// an den Anfang zurückspult.
+    private(set) var showFinished = false
     private var player: AVAudioPlayer?
     private let location = CLLocationManager()
     private var locationSession: CLBackgroundActivitySession?
@@ -41,44 +42,48 @@ final class BackgroundKeeper: NSObject, ObservableObject {
         location.pausesLocationUpdatesAutomatically = false
     }
 
-    var isEnabled: Bool {
-        UserDefaults.standard.object(forKey: "backgroundEnabled") as? Bool ?? true
+    /// Nur bei geöffneter App aufrufen, sonst lässt iOS weder Banner noch Standortdienst zu.
+    func start(now: Date = Date()) {
+        guard !isListening else { return }
+        startedAt = now
+        lastTimecodeAt = nil
+        showFinished = false
+        isListening = true
     }
 
-    func arm() {
-        armedUntil = Date().addingTimeInterval(Self.showLength)
-        update(timecodeRunning: false)
-    }
-
-    func disarm() {
-        armedUntil = nil
-        timecodeUntil = nil
-        update(timecodeRunning: false)
+    func stop() {
+        guard isListening else { return }
+        isListening = false
+        endsAt = nil
+        stopPlaying()
+        stopLocation()
+        askedForLocation = false
+        lastError = nil
+        locationMissing = false
     }
 
     /// Jede Sekunde aufgerufen. Startet die Wiedergabe auch neu, wenn iOS sie angehalten
-    /// hat (Anruf, Kopfhörer abgezogen).
-    func update(timecodeRunning: Bool, now: Date = Date()) {
-        if timecodeRunning { timecodeUntil = now.addingTimeInterval(Self.afterTimecode) }
-        if let armedUntil, armedUntil <= now { self.armedUntil = nil }
+    /// hat (Anruf, Kopfhörer abgezogen). `false`, wenn die Zeit abgelaufen ist.
+    func update(timecodeRunning: Bool, lastCueDone: Bool, hasOpenTask: Bool, now: Date = Date()) -> Bool {
+        if isTimecodeRunning != timecodeRunning { isTimecodeRunning = timecodeRunning }
+        guard isListening else { return true }
 
-        let until = isEnabled ? Self.deadline(armed: armedUntil, timecode: timecodeUntil, now: now) : nil
-        // Nur bei sichtbarer Änderung veröffentlichen, sonst zeichnet die Oberfläche jede Sekunde neu
-        if until.map(Self.minute) != activeUntil.map(Self.minute) { activeUntil = until }
-        if isArmed != (armedUntil != nil) { isArmed = armedUntil != nil }
-
-        if until != nil {
-            play()
-            startLocation()
-        } else {
-            stop()
-            stopLocation()
-            askedForLocation = false
+        if timecodeRunning {
+            lastTimecodeAt = now
+            showFinished = lastCueDone
+        } else if lastCueDone {
+            showFinished = true
         }
-    }
-
-    static func deadline(armed: Date?, timecode: Date?, now: Date) -> Date? {
-        [armed, timecode].compactMap { $0 }.filter { $0 > now }.max()
+        let end = ListeningRule.endsAt(
+            startedAt: startedAt, lastTimecodeAt: lastTimecodeAt,
+            lastCueDone: showFinished, hasOpenTask: hasOpenTask
+        )
+        guard end > now else { return false }
+        // Nur bei sichtbarer Änderung veröffentlichen, sonst zeichnet die Oberfläche jede Sekunde neu
+        if endsAt.map(Self.minute) != Self.minute(end) { endsAt = end }
+        play()
+        startLocation()
+        return true
     }
 
     private static func minute(_ date: Date) -> Int { Int(date.timeIntervalSinceReferenceDate / 60) }
@@ -92,7 +97,8 @@ final class BackgroundKeeper: NSObject, ObservableObject {
             location.requestWhenInUseAuthorization()
         }
         let allowed = status == .authorizedWhenInUse || status == .authorizedAlways
-        if locationMissing == allowed { locationMissing.toggle() }
+        let missing = !allowed && status != .notDetermined
+        if locationMissing != missing { locationMissing = missing }
         guard allowed, locationSession == nil else { return }
         locationSession = CLBackgroundActivitySession()
         location.allowsBackgroundLocationUpdates = true
@@ -124,7 +130,7 @@ final class BackgroundKeeper: NSObject, ObservableObject {
         }
     }
 
-    private func stop() {
+    private func stopPlaying() {
         guard let player else { return }
         player.stop()
         self.player = nil

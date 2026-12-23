@@ -41,6 +41,9 @@ targets:
       - path: CompleteTaskIntent.swift
         type: file
         name: CompleteTaskIntent.swift
+      - path: StopListeningIntent.swift
+        type: file
+        name: StopListeningIntent.swift
       - path: Shared/Resources/Lexend-VariableFont_wght.ttf
         type: file
         buildPhase: resources
@@ -130,6 +133,9 @@ targets:
       - path: CompleteTaskIntent.swift
         type: file
         name: CompleteTaskIntent.swift
+      - path: StopListeningIntent.swift
+        type: file
+        name: StopListeningIntent.swift
       - path: Shared/Resources/Lexend-VariableFont_wght.ttf
         type: file
         buildPhase: resources

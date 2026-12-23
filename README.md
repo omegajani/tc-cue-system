@@ -190,16 +190,17 @@ xcodegen generate   # nur nach Änderungen an project.yml
 open TCCue.xcodeproj
 ```
 
-- **Vor der Show:** App öffnen und erst sperren, wenn das Banner zu sehen ist. Aus dem
-  Hintergrund darf iOS es nicht starten.
+- **Mithören:** Im Tab „Live“ auf „Mithören starten“ tippen, dann sperren. Das Banner ist genau
+  dann da, wenn die App mithört. Beenden: in der App, im Banner oder durch Wegwischen von
+  Banner oder App.
 - **Anmeldung:** Ist am Server ein Admin-Passwort gesetzt, fragt die App nach dem Passwort.
   Es gelten dieselben Rollen wie in der Web-App: Admin sieht alles, Meister das eigene
   Gewerk, sonst wählt man eine Position. Gespeichert wird nur die Rolle, nicht das Passwort.
 - **Freigaben:** lokales Netzwerk, Live-Aktivitäten, Mitteilungen und Standort („Beim
   Verwenden der App“). Der Standort wird weder gespeichert noch gesendet. Ohne ihn lehnt
   iOS Banner-Updates bei gesperrtem Handy ab.
-- **Laufzeit:** bis 45 Minuten nach dem letzten Timecode, mit „Für die Show bereithalten“
-  5 Stunden.
+- **Von selbst zu Ende:** 5 Minuten nach dem letzten eigenen Cue, in Pausen nach 45 Minuten
+  ohne Timecode, ohne jeden Timecode nach 2 Stunden, spätestens nach 4 Stunden.
 - **Ohne bezahlten Apple-Account** läuft die Installation nach 7 Tagen ab und muss per
   Xcode erneuert werden. Push-Updates sind damit nicht möglich.
 

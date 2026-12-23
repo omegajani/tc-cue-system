@@ -16,6 +16,7 @@ struct LiveView: View {
 
             VStack(spacing: 0) {
                 statusBar
+                ListeningBar()
                 positionHeader
                 focusStage
                 cuePicker

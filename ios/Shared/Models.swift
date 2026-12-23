@@ -87,6 +87,8 @@ struct CueFireEvent: Codable {
 extension Notification.Name {
     /// Eine Aufgabe wurde über die Live Activity abgehakt.
     static let checklistChangedOutsideApp = Notification.Name("checklistChangedOutsideApp")
+    /// „Beenden“ im Banner getippt.
+    static let stopListeningRequested = Notification.Name("stopListeningRequested")
 }
 
 struct WSTypeSniff: Codable {

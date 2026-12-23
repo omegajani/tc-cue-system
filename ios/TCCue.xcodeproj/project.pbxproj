@@ -8,17 +8,20 @@
 
 /* Begin PBXBuildFile section */
 		03A3B00218B45A40F3379267 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F98CD36F09EFD3BAF275259 /* HapticManager.swift */; };
+		0549D929753A46F8BB080AD6 /* ListeningBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCB73E97D29FD37817B2818 /* ListeningBar.swift */; };
 		09CEFA8EC0296B8B2E8487E1 /* ChecklistSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8ACF4F98847836C28F33CDF /* ChecklistSchedule.swift */; };
 		10FA6CAC20AB772A6069DCEA /* BonjourDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1316225AE829BB31A00E8FC8 /* BonjourDiscovery.swift */; };
 		13B9164C9087F5EEF3636E26 /* ChecklistSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8ACF4F98847836C28F33CDF /* ChecklistSchedule.swift */; };
 		14EE5BF4A08A296F9C63CB8A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 10F8C508F98F7023BBEF6A17 /* Assets.xcassets */; };
 		1978C3E212EDDA4542D53F9D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059C323D90EABF898B46DBD5 /* ContentView.swift */; };
+		1E433116F430BB36D6423036 /* StopListeningIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673AE6D3FFC804535F86DCB3 /* StopListeningIntent.swift */; };
 		20C5EE41CD42CF57AEF13340 /* WatchLiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA03912CCAE0DB1535220E0E /* WatchLiveView.swift */; };
 		26748493431D0445AEC983C1 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39F7AAD94E2EF014AC12FEAF /* LiveActivityManager.swift */; };
 		26E2EC7C6CE3EE2FD9B6541B /* ServerAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A854CB18A4B3E77584AF0AF /* ServerAddress.swift */; };
 		2891A0995F274D5574667946 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B4EEF496EB001B78164EAB /* Models.swift */; };
 		2A19A7D55F1D5AE08BAAFBD2 /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AE3DCAD0EEAC41DD0F0D4B /* LiveView.swift */; };
 		35D8D49C0136A60F212BA8DF /* TCCueActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1F97F12A2505A0FB5A805F /* TCCueActivityAttributes.swift */; };
+		36B0B237C43EBE7F1FE051B0 /* ListeningRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A98FD8DF8506808AB7A5AC /* ListeningRule.swift */; };
 		3B639AC35EC68D1A0FA52CAD /* ChecklistAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD02AB1CE73FF32A1C708F /* ChecklistAPI.swift */; };
 		479612DF3A908E5AC00DE900 /* TCCueWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E846F0C000197BB109062F1D /* TCCueWidget.swift */; };
 		4FF2FE313F31D7BEC84B1127 /* TCCueWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D7BBBE030D2C089526A64A3 /* TCCueWatchApp.swift */; };
@@ -27,6 +30,7 @@
 		580D7051765151230503CADF /* CompleteTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B575EEC790AB1CE03CFF48B3 /* CompleteTaskIntent.swift */; };
 		58434CB4872191F4C2E028FA /* Lexend-VariableFont_wght.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 40FE64C57D3219E94BA3E562 /* Lexend-VariableFont_wght.ttf */; };
 		597743EF1156B7E01137AC9A /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F98CD36F09EFD3BAF275259 /* HapticManager.swift */; };
+		5C4061D3B5CCC3E37BE47A10 /* ListeningRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A98FD8DF8506808AB7A5AC /* ListeningRule.swift */; };
 		680356DF98A0BB6D75CD374B /* AppIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7373FA266E78B08412256B9B /* AppIntent.swift */; };
 		6E2B6F9BB781E7B00CD1CF0A /* Viewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032D31E70E2539290A742EAF /* Viewer.swift */; };
 		73E6CD8C474363FD56D2BF28 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1484BD3E5EE3B4CF523B14 /* SettingsView.swift */; };
@@ -41,6 +45,7 @@
 		87D91C45A312CB4DBE0D69EA /* Viewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032D31E70E2539290A742EAF /* Viewer.swift */; };
 		8DBFDC3868B97393B9C14FA4 /* Lexend-VariableFont_wght.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 40FE64C57D3219E94BA3E562 /* Lexend-VariableFont_wght.ttf */; };
 		8F972476598A56DAACF75C37 /* BonjourDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1316225AE829BB31A00E8FC8 /* BonjourDiscovery.swift */; };
+		9012EA707DB40ED6EBCC03A5 /* ListeningBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCB73E97D29FD37817B2818 /* ListeningBar.swift */; };
 		90C7287B67D6E604EF19989A /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF9EA79D4446C1BA07F81945 /* LiveActivityManager.swift */; };
 		9A0FCA8F230D8B8CEB17E387 /* TCWSClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4ED59FD8D7A00A5037D618 /* TCWSClient.swift */; };
 		9EAA728AD879154D298680FD /* CompleteTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B575EEC790AB1CE03CFF48B3 /* CompleteTaskIntent.swift */; };
@@ -55,6 +60,7 @@
 		C5E43D27405A1A1B0C78E267 /* Viewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032D31E70E2539290A742EAF /* Viewer.swift */; };
 		C6F1FA627DB83996D672682E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B4EEF496EB001B78164EAB /* Models.swift */; };
 		CFD3178B182A1D381D4C397A /* TCCueApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94732B700E30F94021C41265 /* TCCueApp.swift */; };
+		D2E6190BDC7C42451E11214D /* StopListeningIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673AE6D3FFC804535F86DCB3 /* StopListeningIntent.swift */; };
 		D2FF321B5709EBA1373F350E /* TCCueActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1F97F12A2505A0FB5A805F /* TCCueActivityAttributes.swift */; };
 		D4478A566FEF4636FE6B4988 /* TCCueWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC1F7C438770D79B396F7D43 /* TCCueWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D4930A8881A894862DC3DA93 /* TCCueWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90B1EFBE031509E271EFEAE /* TCCueWidgetBundle.swift */; };
@@ -66,6 +72,7 @@
 		F072AEC71E3BE0F8506DCA2E /* TCCueWidgetLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B4756FC736280A0409FDDEA /* TCCueWidgetLiveActivity.swift */; };
 		F6C6071D96E46FA57A0E71DC /* ServerAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A854CB18A4B3E77584AF0AF /* ServerAddress.swift */; };
 		FB8CDCF4EE80F4BCCC30F870 /* ChecklistSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8ACF4F98847836C28F33CDF /* ChecklistSchedule.swift */; };
+		FBFE5A04EB11EE59C804B123 /* ListeningRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A98FD8DF8506808AB7A5AC /* ListeningRule.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -107,6 +114,8 @@
 		51AD02AB1CE73FF32A1C708F /* ChecklistAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChecklistAPI.swift; sourceTree = "<group>"; };
 		54CC7D808606584DE945BD53 /* TCCueCatalyst.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TCCueCatalyst.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		550077F1B2E0C7BF02B57B37 /* WatchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchState.swift; sourceTree = "<group>"; };
+		60A98FD8DF8506808AB7A5AC /* ListeningRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningRule.swift; sourceTree = "<group>"; };
+		673AE6D3FFC804535F86DCB3 /* StopListeningIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopListeningIntent.swift; sourceTree = "<group>"; };
 		7373FA266E78B08412256B9B /* AppIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntent.swift; sourceTree = "<group>"; };
 		85B4EEF496EB001B78164EAB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		8AC02BD36EE10DD50D92E2FB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -115,6 +124,7 @@
 		94732B700E30F94021C41265 /* TCCueApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCCueApp.swift; sourceTree = "<group>"; };
 		9B1F97F12A2505A0FB5A805F /* TCCueActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCCueActivityAttributes.swift; sourceTree = "<group>"; };
 		9B4ED59FD8D7A00A5037D618 /* TCWSClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCWSClient.swift; sourceTree = "<group>"; };
+		9CCB73E97D29FD37817B2818 /* ListeningBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningBar.swift; sourceTree = "<group>"; };
 		A88B9E5A814F9473B79FBFF6 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		A8ACF4F98847836C28F33CDF /* ChecklistSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChecklistSchedule.swift; sourceTree = "<group>"; };
 		B575EEC790AB1CE03CFF48B3 /* CompleteTaskIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompleteTaskIntent.swift; sourceTree = "<group>"; };
@@ -161,6 +171,7 @@
 			isa = PBXGroup;
 			children = (
 				059C323D90EABF898B46DBD5 /* ContentView.swift */,
+				9CCB73E97D29FD37817B2818 /* ListeningBar.swift */,
 				45AE3DCAD0EEAC41DD0F0D4B /* LiveView.swift */,
 				A88B9E5A814F9473B79FBFF6 /* LoginView.swift */,
 				DD1484BD3E5EE3B4CF523B14 /* SettingsView.swift */,
@@ -184,6 +195,7 @@
 			children = (
 				51AD02AB1CE73FF32A1C708F /* ChecklistAPI.swift */,
 				A8ACF4F98847836C28F33CDF /* ChecklistSchedule.swift */,
+				60A98FD8DF8506808AB7A5AC /* ListeningRule.swift */,
 				85B4EEF496EB001B78164EAB /* Models.swift */,
 				1A854CB18A4B3E77584AF0AF /* ServerAddress.swift */,
 				9B4ED59FD8D7A00A5037D618 /* TCWSClient.swift */,
@@ -206,6 +218,7 @@
 			isa = PBXGroup;
 			children = (
 				B575EEC790AB1CE03CFF48B3 /* CompleteTaskIntent.swift */,
+				673AE6D3FFC804535F86DCB3 /* StopListeningIntent.swift */,
 				9B1F97F12A2505A0FB5A805F /* TCCueActivityAttributes.swift */,
 				58A6B692B936D6F313259C6C /* Shared */,
 				189745EED95C535F41BC3CFB /* TCCue */,
@@ -415,6 +428,7 @@
 			files = (
 				74145142D9462D51B8F006EA /* ChecklistAPI.swift in Sources */,
 				09CEFA8EC0296B8B2E8487E1 /* ChecklistSchedule.swift in Sources */,
+				FBFE5A04EB11EE59C804B123 /* ListeningRule.swift in Sources */,
 				C6F1FA627DB83996D672682E /* Models.swift in Sources */,
 				56BAD1A477C8036C96C92817 /* ServerAddress.swift in Sources */,
 				4FF2FE313F31D7BEC84B1127 /* TCCueWatchApp.swift in Sources */,
@@ -436,6 +450,8 @@
 				580D7051765151230503CADF /* CompleteTaskIntent.swift in Sources */,
 				83D030B5D9A275B8758E33FD /* ContentView.swift in Sources */,
 				597743EF1156B7E01137AC9A /* HapticManager.swift in Sources */,
+				9012EA707DB40ED6EBCC03A5 /* ListeningBar.swift in Sources */,
+				36B0B237C43EBE7F1FE051B0 /* ListeningRule.swift in Sources */,
 				26748493431D0445AEC983C1 /* LiveActivityManager.swift in Sources */,
 				2A19A7D55F1D5AE08BAAFBD2 /* LiveView.swift in Sources */,
 				87064663DBE25BFF2A66ACF0 /* LoginView.swift in Sources */,
@@ -443,6 +459,7 @@
 				26E2EC7C6CE3EE2FD9B6541B /* ServerAddress.swift in Sources */,
 				73E6CD8C474363FD56D2BF28 /* SettingsView.swift in Sources */,
 				BC5D37A7C2D0F5FF2E981477 /* ShowRuntime.swift in Sources */,
+				D2E6190BDC7C42451E11214D /* StopListeningIntent.swift in Sources */,
 				D2FF321B5709EBA1373F350E /* TCCueActivityAttributes.swift in Sources */,
 				E784414E25E00A66B5EA9FA9 /* TCCueApp.swift in Sources */,
 				B3319816E4B1E2203689856A /* TCWSClient.swift in Sources */,
@@ -459,6 +476,7 @@
 				9EAA728AD879154D298680FD /* CompleteTaskIntent.swift in Sources */,
 				C528D146538ED79A5758CC20 /* Models.swift in Sources */,
 				F6C6071D96E46FA57A0E71DC /* ServerAddress.swift in Sources */,
+				1E433116F430BB36D6423036 /* StopListeningIntent.swift in Sources */,
 				35D8D49C0136A60F212BA8DF /* TCCueActivityAttributes.swift in Sources */,
 				479612DF3A908E5AC00DE900 /* TCCueWidget.swift in Sources */,
 				D4930A8881A894862DC3DA93 /* TCCueWidgetBundle.swift in Sources */,
@@ -476,6 +494,8 @@
 				FB8CDCF4EE80F4BCCC30F870 /* ChecklistSchedule.swift in Sources */,
 				1978C3E212EDDA4542D53F9D /* ContentView.swift in Sources */,
 				03A3B00218B45A40F3379267 /* HapticManager.swift in Sources */,
+				0549D929753A46F8BB080AD6 /* ListeningBar.swift in Sources */,
+				5C4061D3B5CCC3E37BE47A10 /* ListeningRule.swift in Sources */,
 				90C7287B67D6E604EF19989A /* LiveActivityManager.swift in Sources */,
 				A89117146346DD36CE0189AC /* LiveView.swift in Sources */,
 				B41AB9917A3D07ED868147BA /* LoginView.swift in Sources */,

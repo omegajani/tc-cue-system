@@ -19,14 +19,21 @@ final class TCWSClient: ObservableObject {
     @Published var activeShow: ShowModel?
     @Published var currentTc: String = "--:--:--:--"
     @Published var lastError: String?
+    /// Aufgabenlisten, die in diesem Durchlauf schon fällig wurden (bleiben sichtbar, bis sie erledigt sind).
+    @Published private(set) var triggeredChecklistIds: Set<String> = []
+    /// Eintrag, zu dem die Live-Ansicht springen soll (Tipp auf die Live Activity).
+    @Published var focusRequest: String?
 
     var onCueFire: ((CueModel, CueModel?) -> Void)?
+    /// Bei gesperrtem Handy sieht niemand die Anzeige: seltener auffrischen, spart Akku.
+    var isInBackground = false
 
     private var task: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var displayTask: Task<Void, Never>?
     private var heartbeatTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
+    private var connectTimeoutTask: Task<Void, Never>?
     private var reconnectDelay: TimeInterval = 2
     private(set) var serverURL: String = ""
     private var wsDelegate: WSOpenDelegate?
@@ -37,16 +44,7 @@ final class TCWSClient: ObservableObject {
 
     // MARK: - Public API
 
-    static var defaultServerURL: String {
-        let stored = UserDefaults.standard.string(forKey: "serverURL")?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !stored.isEmpty { return stored }
-#if targetEnvironment(simulator) || targetEnvironment(macCatalyst)
-        return "127.0.0.1:3000"
-#else
-        return ""
-#endif
-    }
+    static var defaultServerURL: String { ServerAddress.stored }
 
     func connect(serverURL: String) {
         let normalizedURL = serverURL
@@ -60,8 +58,19 @@ final class TCWSClient: ObservableObject {
         openSocket()
     }
 
+    /// Nach dem Entsperren ist die alte Verbindung oft tot, meldet aber keinen Fehler.
+    /// Deshalb frisch verbinden statt auf den nächsten Ping zu warten.
+    func reconnectAfterBackground() {
+        guard connectionState != .disconnected || reconnectTask != nil else { return }
+        reconnectDelay = 2
+        reconnectTask?.cancel()
+        openSocket()
+    }
+
     func disconnect() {
         reconnectTask?.cancel()
+        reconnectTask = nil
+        connectTimeoutTask?.cancel()
         receiveTask?.cancel()
         displayTask?.cancel()
         heartbeatTask?.cancel()
@@ -112,6 +121,7 @@ final class TCWSClient: ObservableObject {
         task = newTask
         newTask.resume()
         startHeartbeat(for: newTask)
+        startConnectTimeout(for: newTask)
 
         // Receive on a background thread — not the main actor
         let snap = snapshot
@@ -121,14 +131,33 @@ final class TCWSClient: ObservableObject {
     }
 
     func reloadShow() async {
-        guard let url = httpURL(path: "/api/shows") else { return }
+        guard let url = httpURL(path: "/api/shows/active") else { return }
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { return }
-            activeShow = try JSONDecoder().decode([ShowModel].self, from: data).first
+            let show = try JSONDecoder().decode(ShowModel.self, from: data)
+            if show.id != activeShow?.id { triggeredChecklistIds = [] }
+            activeShow = show
+            updateTriggeredChecklists()
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    func updateTriggeredChecklists(at time: Date = Date()) {
+        guard let activeShow else { return }
+        let due = ChecklistSchedule.dueIds(show: activeShow, currentCue: currentCue, time: time)
+        if !due.isSubset(of: triggeredChecklistIds) { triggeredChecklistIds.formUnion(due) }
+    }
+
+    /// Erste fällige Aufgabenliste, die noch offene Punkte hat.
+    var openChecklist: ChecklistModel? {
+        activeShow?.checklists?.first { triggeredChecklistIds.contains($0.id) && !$0.isComplete && !$0.items.isEmpty }
+    }
+
+    private func handleShowReset() {
+        triggeredChecklistIds = []
+        Task { await reloadShow() }
     }
 
     func setChecklistItem(checklistId: String, itemId: String, checked: Bool) async {
@@ -167,17 +196,7 @@ final class TCWSClient: ObservableObject {
     }
 
     private func httpURL(path: String) -> URL? {
-        var address = serverURL
-            .replacingOccurrences(of: "ws://", with: "http://")
-            .replacingOccurrences(of: "wss://", with: "https://")
-        if !address.hasPrefix("http://") && !address.hasPrefix("https://") {
-            address = "http://\(address)"
-        }
-        guard var components = URLComponents(string: address) else { return nil }
-        components.path = path
-        components.query = nil
-        components.fragment = nil
-        return components.url
+        ServerAddress.httpURL(serverURL, path: path)
     }
 
     // MARK: - Display Timer (25 fps, main actor)
@@ -186,9 +205,21 @@ final class TCWSClient: ObservableObject {
         displayTask?.cancel()
         displayTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 40_000_000) // 25 fps
+                let interval: UInt64 = self?.isInBackground == true ? 500_000_000 : 40_000_000 // 2 bzw. 25 fps
+                try? await Task.sleep(nanoseconds: interval)
                 self?.applySnapshot()
             }
+        }
+    }
+
+    /// Direkt nach dem Aufwachen ist das WLAN oft noch nicht bereit; der Verbindungsaufbau
+    /// hängt dann ohne Fehlermeldung. Nach 5 s abbrechen und neu versuchen.
+    private func startConnectTimeout(for socket: URLSessionWebSocketTask) {
+        connectTimeoutTask?.cancel()
+        connectTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, let self, self.task === socket, self.connectionState == .connecting else { return }
+            self.handleDisconnect(error: "Server antwortet nicht")
         }
     }
 
@@ -231,6 +262,8 @@ final class TCWSClient: ObservableObject {
         guard connectionState != .disconnected || task != nil else { return }
         heartbeatTask?.cancel()
         displayTask?.cancel()
+        receiveTask?.cancel()
+        connectTimeoutTask?.cancel()
         task?.cancel(with: .goingAway, reason: nil)
         task = nil
         wsDelegate = nil
@@ -274,6 +307,14 @@ final class TCWSClient: ObservableObject {
                     guard let ev = try? dec.decode(CueFireEvent.self, from: data) else { continue }
                     // Cue events go to main actor immediately
                     await MainActor.run { client?.handleCueFire(ev) }
+
+                case "CONFIG_CHANGED":
+                    // Andere Show geladen (von Hand oder automatisch vom Tonstack)
+                    // (nicht warten: Timecode muss weiter ankommen)
+                    Task { await client?.reloadShow() }
+
+                case "SHOW_RESET":
+                    await MainActor.run { client?.handleShowReset() }
 
                 default: break
                 }

@@ -5,9 +5,7 @@ struct LiveView: View {
     @AppStorage("screenFlashEnabled") private var screenFlashEnabled = true
 
     @State private var flashOpacity = 0.0
-    @State private var triggeredChecklistIds: Set<String> = []
     @State private var expandedChecklistIds: Set<String> = []
-    @State private var clock = Date()
     @State private var triggerTimer = Timer.publish(every: 10, on: .main, in: .common).autoconnect()
     @State private var previewCueId: String?
     @State private var previewResetTask: Task<Void, Never>?
@@ -31,23 +29,19 @@ struct LiveView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            updateTriggeredChecklists()
+            client.updateTriggeredChecklists()
         }
         .onReceive(triggerTimer) { date in
-            clock = date
-            updateTriggeredChecklists()
+            client.updateTriggeredChecklists(at: date)
         }
         .onChange(of: client.currentCue?.id) { oldValue, newValue in
             clearPreview()
-            updateTriggeredChecklists()
+            client.updateTriggeredChecklists()
             guard newValue != nil, newValue != oldValue, screenFlashEnabled else { return }
             flashOpacity = 0.85
             withAnimation(.easeOut(duration: 0.5)) {
                 flashOpacity = 0
             }
-        }
-        .onChange(of: client.activeShow) { _, _ in
-            updateTriggeredChecklists()
         }
     }
 
@@ -252,7 +246,12 @@ struct LiveView: View {
                 .padding(.bottom, 100)
             }
             .scrollIndicators(.hidden)
-            .onAppear { scrollTimelineToCurrent(proxy, animated: false) }
+            .onAppear {
+                scrollTimelineToCurrent(proxy, animated: false)
+                openFocusRequest(proxy)
+            }
+            .onChange(of: client.focusRequest) { _, _ in openFocusRequest(proxy) }
+            .onChange(of: client.activeShow?.id) { _, _ in openFocusRequest(proxy) }
             .onChange(of: client.currentCue?.id) { _, _ in
                 scrollTimelineToCurrent(proxy, animated: true)
             }
@@ -410,7 +409,7 @@ struct LiveView: View {
 
     private var activeIncompleteChecklists: [ChecklistModel] {
         (client.activeShow?.checklists ?? []).filter {
-            triggeredChecklistIds.contains($0.id) && !$0.isComplete
+            client.triggeredChecklistIds.contains($0.id) && !$0.isComplete
         }
     }
 
@@ -424,30 +423,6 @@ struct LiveView: View {
 
     private var sortedCues: [CueModel] {
         (client.activeShow?.cues ?? []).sorted { tcSeconds($0.tc) < tcSeconds($1.tc) }
-    }
-
-    private func updateTriggeredChecklists() {
-        guard let show = client.activeShow else { return }
-        let cues = show.cues.sorted { tcSeconds($0.tc) < tcSeconds($1.tc) }
-        let firstCue = cues.first
-        let currentSeconds = client.currentCue.map { tcSeconds($0.tc) }
-        let now = DateFormatter.shortTime.string(from: clock)
-
-        for checklist in show.checklists ?? [] {
-            let due: Bool
-            switch checklist.trigger.type {
-            case "before-first-cue":
-                due = client.currentCue == nil || client.currentCue?.id == firstCue?.id
-            case "after-cue":
-                let triggerCue = cues.first { $0.id == checklist.trigger.cueId }
-                due = currentSeconds != nil && currentSeconds! >= tcSeconds(triggerCue?.tc ?? "99:00:00:00")
-            case "time":
-                due = now >= (checklist.trigger.time ?? "99:99")
-            default:
-                due = false
-            }
-            if due { triggeredChecklistIds.insert(checklist.id) }
-        }
     }
 
     private func positionForCue(_ cue: CueModel) -> ShowPositionModel? {
@@ -477,6 +452,19 @@ struct LiveView: View {
         } else {
             action()
         }
+    }
+
+    /// Tipp auf die Live Activity: zur fälligen Aufgabenliste springen und sie aufklappen,
+    /// sonst zum aktuellen Cue. Bleibt vorgemerkt, bis die Show geladen ist.
+    private func openFocusRequest(_ proxy: ScrollViewProxy) {
+        guard let request = client.focusRequest, client.activeShow != nil else { return }
+        client.focusRequest = nil
+        guard let checklist = client.activeShow?.checklists?.first(where: { $0.id == request }) else {
+            scrollTimelineToCurrent(proxy, animated: true)
+            return
+        }
+        expandedChecklistIds.insert(checklist.id)
+        withAnimation(.snappy(duration: 0.45)) { proxy.scrollTo("checklist-\(checklist.id)", anchor: .top) }
     }
 
     private func showPreview(_ cue: CueModel, autoReset: Bool = true) {
@@ -591,12 +579,4 @@ private enum LiveQueueEntry: Identifiable {
         guard parts.count == 4 else { return 0 }
         return parts[0] * 3600 + parts[1] * 60 + parts[2] + parts[3] / 25
     }
-}
-
-private extension DateFormatter {
-    static let shortTime: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
 }

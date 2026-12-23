@@ -38,6 +38,9 @@ targets:
       - path: TCCueActivityAttributes.swift
         type: file
         name: TCCueActivityAttributes.swift
+      - path: CompleteTaskIntent.swift
+        type: file
+        name: CompleteTaskIntent.swift
       - path: Shared/Resources/Lexend-VariableFont_wght.ttf
         type: file
         buildPhase: resources
@@ -115,9 +118,18 @@ targets:
         name: TCCueWidget
         excludes:
           - Assets.xcassets
+      - path: Shared/Models.swift
+        type: file
+      - path: Shared/ServerAddress.swift
+        type: file
+      - path: Shared/ChecklistAPI.swift
+        type: file
       - path: TCCueActivityAttributes.swift
         type: file
         name: TCCueActivityAttributes.swift
+      - path: CompleteTaskIntent.swift
+        type: file
+        name: CompleteTaskIntent.swift
       - path: Shared/Resources/Lexend-VariableFont_wght.ttf
         type: file
         buildPhase: resources

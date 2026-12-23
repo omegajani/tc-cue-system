@@ -1,16 +1,10 @@
 import Foundation
 
+/// Mac Catalyst kennt keine Live Activities.
 @MainActor
-final class LiveActivityManager {
+final class LiveActivityManager: ObservableObject {
     static let shared = LiveActivityManager()
+    @Published private(set) var problem: String?
 
-    func start() {}
-
-    func update(
-        cue: CueModel?,
-        nextCue: CueModel?,
-        currentTc: String
-    ) {}
-
-    func end() {}
+    func reconcile(with client: TCWSClient, enabled: Bool) {}
 }

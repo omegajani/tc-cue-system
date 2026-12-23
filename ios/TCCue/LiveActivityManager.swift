@@ -1,9 +1,16 @@
 import ActivityKit
 import Foundation
+import os
+import UIKit
 
 @MainActor
-final class LiveActivityManager {
+final class LiveActivityManager: ObservableObject {
     static let shared = LiveActivityManager()
+
+    /// Warum gerade kein Banner da ist, für die Einstellungen. `nil` = alles in Ordnung.
+    @Published private(set) var problem: String?
+
+    private let log = Logger(subsystem: "com.tccue.ios", category: "LiveActivity")
 
     private var activity: Activity<TCCueActivityAttributes>?
     private var stateObserver: Task<Void, Never>?
@@ -15,7 +22,21 @@ final class LiveActivityManager {
     private var lastAnchorSyncDate = Date.distantPast
     private var lastPublishedState: TCCueActivityAttributes.ContentState?
 
-    func reconcile(cue: CueModel?, nextCue: CueModel?, currentTc: String, enabled: Bool) {
+    /// Spätestens dann erneuern, damit das Banner nicht als veraltet gilt.
+    private static let refreshInterval: TimeInterval = 30
+
+    /// Beendete Banner bleiben noch eine Weile in `activities` stehen. Ohne diesen Filter
+    /// würden sie weiter aktualisiert und nach Aus/Ein erschiene kein neues Banner.
+    private var liveActivities: [Activity<TCCueActivityAttributes>] {
+        Activity<TCCueActivityAttributes>.activities.filter {
+            $0.activityState != .ended && $0.activityState != .dismissed
+        }
+    }
+
+    func reconcile(with client: TCWSClient, enabled: Bool) {
+        let cue = client.currentCue
+        let nextCue = client.nextCue
+        let currentTc = client.currentTc
         guard enabled else {
             end()
             return
@@ -37,7 +58,11 @@ final class LiveActivityManager {
             isTcRunning: isRunning,
             currentCueTc: cue?.tc,
             nextCueTitle: nextCue?.title,
-            nextCueTc: nextCue?.tc
+            nextCueTc: nextCue?.tc,
+            receivedAt: now,
+            task: client.activeShow.flatMap { show in
+                client.openChecklist.flatMap { .init(showId: show.id, checklist: $0) }
+            }
         )
 
         guard shouldPublish(state, anchorChanged: anchorChanged) else { return }
@@ -52,7 +77,7 @@ final class LiveActivityManager {
         stableAnchorDate = nil
         previousSample = nil
 
-        let activities = Activity<TCCueActivityAttributes>.activities
+        let activities = liveActivities
         activity = nil
         Task {
             for activity in activities {
@@ -61,9 +86,16 @@ final class LiveActivityManager {
         }
     }
 
+    private func report(_ message: String?) {
+        guard problem != message else { return }
+        problem = message
+        if let message { log.error("\(message, privacy: .public)") }
+    }
+
     private func ensureSingleActivity() {
-        let activities = Activity<TCCueActivityAttributes>.activities
+        let activities = liveActivities
         if let existing = activities.first {
+            report(nil)
             if activity?.id != existing.id {
                 activity = existing
                 lastPublishedState = existing.content.state
@@ -83,9 +115,12 @@ final class LiveActivityManager {
 
         let authorization = ActivityAuthorizationInfo()
         guard authorization.areActivitiesEnabled else {
-            print("[LiveActivity] disabled by system settings")
+            report("In den iOS-Einstellungen für TC Cue sind Live-Aktivitäten ausgeschaltet.")
             return
         }
+
+        // iOS erlaubt den Start nur im Vordergrund, Updates auch danach.
+        guard UIApplication.shared.applicationState == .active else { return }
 
         let state = placeholderState
         do {
@@ -97,9 +132,10 @@ final class LiveActivityManager {
             activity = newActivity
             lastPublishedState = state
             observe(newActivity)
-            print("[LiveActivity] started id=\(newActivity.id)")
+            report(nil)
+            log.notice("Banner gestartet")
         } catch {
-            print("[LiveActivity] start failed: \(error)")
+            report("Banner konnte nicht starten: \(error.localizedDescription)")
         }
     }
 
@@ -163,6 +199,8 @@ final class LiveActivityManager {
     ) -> Bool {
         guard let previous = lastPublishedState else { return true }
         if anchorChanged || state.isTcRunning != previous.isTcRunning { return true }
+        if state.task != previous.task { return true }
+        if state.receivedAt.timeIntervalSince(previous.receivedAt) > Self.refreshInterval { return true }
         if state.currentCueTitle != previous.currentCueTitle ||
             state.currentCueColor != previous.currentCueColor ||
             state.currentCueTc != previous.currentCueTc ||
@@ -198,14 +236,16 @@ final class LiveActivityManager {
             isTcRunning: false,
             currentCueTc: nil,
             nextCueTitle: nil,
-            nextCueTc: nil
+            nextCueTc: nil,
+            receivedAt: Date(),
+            task: nil
         )
     }
 
     private func activityContent(
         for state: TCCueActivityAttributes.ContentState
     ) -> ActivityContent<TCCueActivityAttributes.ContentState> {
-        ActivityContent(state: state, staleDate: Date().addingTimeInterval(45))
+        ActivityContent(state: state, staleDate: Date().addingTimeInterval(TCCueActivityAttributes.staleAfter))
     }
 
     private func tcSeconds(_ tc: String) -> TimeInterval? {

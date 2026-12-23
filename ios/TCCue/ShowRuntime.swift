@@ -52,7 +52,8 @@ final class ShowRuntime: ObservableObject {
     }
 
     func refreshBanner() {
-        LiveActivityManager.shared.reconcile(with: client, enabled: Self.flag("liveActivityEnabled", default: true))
+        let enabled = Self.flag("liveActivityEnabled", default: true) && !client.needsLogin
+        LiveActivityManager.shared.reconcile(with: client, enabled: enabled)
     }
 
     private func tick() {
@@ -68,6 +69,7 @@ final class ShowRuntime: ObservableObject {
             lastTick = now
         }
 
+        client.refreshViewer()
         client.updateTriggeredChecklists(at: now)
         keeper.update(timecodeRunning: movingTicks >= 2, now: now)
         refreshBanner()

@@ -7,7 +7,7 @@
     <key>CFBundleName</key>
     <string>TCCue</string>
     <key>CFBundleDisplayName</key>
-    <string>TC Cue</string>
+    <string>QLyst</string>
     <key>CFBundleIdentifier</key>
     <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleVersion</key>
@@ -35,7 +35,7 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Nur damit hält iOS die Cue-Anzeige auf dem Sperrbildschirm aktuell. Der Standort wird weder gespeichert noch gesendet.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>TC Cue verbindet sich mit dem Theater-Timecode-Server im lokalen Netzwerk.</string>
+    <string>QLyst verbindet sich mit dem Theater-Timecode-Server im lokalen Netzwerk.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_tccue._tcp</string>

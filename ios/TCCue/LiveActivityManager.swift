@@ -115,7 +115,7 @@ final class LiveActivityManager: ObservableObject {
 
         let authorization = ActivityAuthorizationInfo()
         guard authorization.areActivitiesEnabled else {
-            report("In den iOS-Einstellungen für TC Cue sind Live-Aktivitäten ausgeschaltet.")
+            report("In den iOS-Einstellungen für QLyst sind Live-Aktivitäten ausgeschaltet.")
             return
         }
 

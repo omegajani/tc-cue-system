@@ -7,8 +7,11 @@ import UIKit
 final class LiveActivityManager: ObservableObject {
     static let shared = LiveActivityManager()
 
-    /// Warum gerade kein Banner da ist, für die Einstellungen. `nil` = alles in Ordnung.
+    /// Warum beim Mithören kein Banner da ist. `nil` = alles in Ordnung.
     @Published private(set) var problem: String?
+
+    /// Banner vom Nutzer weggewischt oder von iOS beendet.
+    var onEndedOutsideApp: (() -> Void)?
 
     private let log = Logger(subsystem: "com.tccue.ios", category: "LiveActivity")
 
@@ -69,7 +72,21 @@ final class LiveActivityManager: ObservableObject {
         enqueue(state)
     }
 
+    /// Beim Beenden der App: iOS lässt nur diesen einen Aufruf Zeit, deshalb blockierend.
+    nonisolated static func endAllBlocking() {
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            for activity in Activity<TCCueActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
+    }
+
+    /// Beendet auch Banner, die von einem früheren Lauf der App übrig sind.
     func end() {
+        report(nil)
         stateObserver?.cancel()
         stateObserver = nil
         pendingState = nil
@@ -93,25 +110,15 @@ final class LiveActivityManager: ObservableObject {
     }
 
     private func ensureSingleActivity() {
+        // Fremde Banner nicht übernehmen: Das könnte eines sein, das gerade beendet wird.
         let activities = liveActivities
-        if let existing = activities.first {
-            report(nil)
-            if activity?.id != existing.id {
-                activity = existing
-                lastPublishedState = existing.content.state
-                stableAnchorDate = existing.content.state.tcAnchorDate
-                observe(existing)
+        let others = activities.filter { $0.id != activity?.id }
+        if !others.isEmpty {
+            Task {
+                for other in others { await other.end(nil, dismissalPolicy: .immediate) }
             }
-            if activities.count > 1 {
-                let duplicates = activities.dropFirst()
-                Task {
-                    for duplicate in duplicates {
-                        await duplicate.end(nil, dismissalPolicy: .immediate)
-                    }
-                }
-            }
-            return
         }
+        if activity != nil, others.count < activities.count { return }
 
         let authorization = ActivityAuthorizationInfo()
         guard authorization.areActivitiesEnabled else {
@@ -149,6 +156,7 @@ final class LiveActivityManager: ObservableObject {
                         guard self?.activity?.id == observedActivity.id else { return }
                         self?.activity = nil
                         self?.lastPublishedState = nil
+                        self?.onEndedOutsideApp?()
                     }
                     return
                 }

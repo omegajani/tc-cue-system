@@ -5,7 +5,6 @@ struct TCCueApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var client: TCWSClient
     @StateObject private var runtime: ShowRuntime
-    @AppStorage("liveActivityEnabled") private var liveActivityEnabled = true
 
     init() {
         let client = TCWSClient()
@@ -17,11 +16,11 @@ struct TCCueApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(client)
+                .environmentObject(runtime)
                 .environmentObject(runtime.keeper)
                 .preferredColorScheme(.dark)
                 .onAppear { runtime.start() }
                 .onChange(of: client.connectionState) { _, _ in runtime.refreshBanner() }
-                .onChange(of: liveActivityEnabled) { _, _ in runtime.refreshBanner() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:

@@ -40,7 +40,17 @@ enum HapticManager {
         )
     }
 
+    /// Mithören ist von selbst zu Ende gegangen, obwohl noch Cues kommen.
+    static func notifyStopped() {
+        let content = UNMutableNotificationContent()
+        content.title = "QLyst hört nicht mehr mit"
+        content.body = "Geht es noch weiter? Dann App öffnen und Mithören neu starten."
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "stopped", content: content, trigger: nil)
+        )
+    }
+
     static func clearNotification() {
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["cue"])
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["cue", "stopped"])
     }
 }

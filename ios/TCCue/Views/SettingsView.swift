@@ -2,15 +2,12 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var client: TCWSClient
-    @EnvironmentObject private var keeper: BackgroundKeeper
+    @EnvironmentObject private var runtime: ShowRuntime
     @AppStorage("serverURL") private var serverURL = TCWSClient.defaultServerURL
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
     @AppStorage("screenFlashEnabled") private var screenFlashEnabled = true
-    @AppStorage("liveActivityEnabled") private var liveActivityEnabled = true
-    @AppStorage("backgroundEnabled") private var backgroundEnabled = true
     @AppStorage("cueAlertEnabled") private var cueAlertEnabled = false
 
-    @ObservedObject private var liveActivity = LiveActivityManager.shared
     @StateObject private var discovery = BonjourDiscovery()
     @State private var testResult: TestResult?
     @State private var isTesting = false
@@ -32,7 +29,7 @@ struct SettingsView: View {
                     serverPositions: client.gewerkPositions
                 )
                 feedbackSection
-                backgroundSection
+                listeningSection
                 statusSection
             }
             .navigationTitle("Einstellungen")
@@ -106,67 +103,34 @@ struct SettingsView: View {
         Section("Cue-Feedback") {
             Toggle("Haptisches Feedback", isOn: $hapticsEnabled)
             Toggle("Bildschirmflash", isOn: $screenFlashEnabled)
-            Toggle("Live Activity", isOn: $liveActivityEnabled)
-            if liveActivityEnabled, let problem = liveActivity.problem {
-                Text(problem).font(.caption).foregroundStyle(.red)
-            }
         }
     }
 
-    private var backgroundSection: some View {
+    private var listeningSection: some View {
         Section {
-            Toggle("Weiterlaufen", isOn: $backgroundEnabled)
-                .onChange(of: backgroundEnabled) { _, enabled in
-                    if !enabled { keeper.disarm() }
+            Toggle("Bei Cue melden", isOn: $cueAlertEnabled)
+                .task(id: cueAlertEnabled) {
+                    guard cueAlertEnabled else { notificationsDenied = false; return }
+                    notificationsDenied = await !HapticManager.requestPermission()
                 }
-
-            if backgroundEnabled {
-                Button {
-                    if keeper.isArmed { keeper.disarm() } else { keeper.arm() }
-                } label: {
-                    Label(
-                        keeper.isArmed ? "Nicht mehr bereithalten" : "Für die Show bereithalten",
-                        systemImage: keeper.isArmed ? "stop.circle" : "play.circle"
-                    )
-                }
-                LabeledContent("Status") {
-                    if let error = keeper.lastError {
-                        Text(error).foregroundStyle(.red)
-                    } else if let until = keeper.activeUntil {
-                        Text("aktiv bis \(until, format: .dateTime.hour().minute())").foregroundStyle(.green)
-                    } else {
-                        Text("wartet auf Timecode")
-                    }
-                }
-                if keeper.locationMissing {
-                    Text("Standort ist für QLyst nicht erlaubt. Ohne ihn aktualisiert iOS das Banner bei gesperrtem Handy nicht. Bitte in den iOS-Einstellungen „Beim Verwenden der App“ wählen.")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-                Toggle("Bei Cue melden", isOn: $cueAlertEnabled)
-                    .task(id: cueAlertEnabled) {
-                        guard cueAlertEnabled else { notificationsDenied = false; return }
-                        notificationsDenied = await !HapticManager.requestPermission()
-                    }
-                if notificationsDenied {
-                    Text("Mitteilungen sind für QLyst ausgeschaltet. Bitte in den iOS-Einstellungen erlauben.")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-                if cueAlertEnabled {
-                    Button("Alarm testen (in 5 Sekunden)") {
-                        Task {
-                            try? await Task.sleep(for: .seconds(5))
-                            HapticManager.notify(CueModel(id: "test", tc: "00:00:00:00", title: "Testalarm", message: "So meldet sich ein Cue.", color: "#f59e0b"))
-                            HapticManager.alarm()
-                        }
+            if notificationsDenied {
+                Text("Mitteilungen sind für QLyst ausgeschaltet. Bitte in den iOS-Einstellungen erlauben.")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+            if cueAlertEnabled {
+                Button("Alarm testen (in 5 Sekunden)") {
+                    Task {
+                        try? await Task.sleep(for: .seconds(5))
+                        HapticManager.notify(CueModel(id: "test", tc: "00:00:00:00", title: "Testalarm", message: "So meldet sich ein Cue.", color: "#f59e0b"))
+                        HapticManager.alarm()
                     }
                 }
             }
         } header: {
-            Text("Bei gesperrtem Handy")
+            Text("Beim Mithören")
         } footer: {
-            Text("Startet von selbst, sobald Timecode läuft, und endet 45 Minuten nach dem letzten Timecode. „Bereithalten“ gilt 5 Stunden. Kostet Akku. Der grobe Standort dient nur dazu, dass iOS Updates zulässt; er wird nicht gespeichert oder gesendet. „Bei Cue melden“ vibriert dreimal und zeigt eine Mitteilung, auch auf der Apple Watch; ist das Handy nicht stumm, ertönt dabei der Mitteilungston.")
+            Text("Mithören startest und beendest du im Tab „Live“. Es endet auch, wenn du das Banner oder die App wegwischst, und von selbst 5 Minuten nach deinem letzten Cue, in Pausen nach 45 Minuten, spätestens nach 4 Stunden. „Bei Cue melden“ vibriert dreimal und zeigt eine Mitteilung, auch auf der Apple Watch. Der grobe Standort dient nur dazu, dass iOS Updates zulässt; er wird nicht gespeichert oder gesendet.")
         }
     }
 
@@ -185,6 +149,7 @@ struct SettingsView: View {
 
             if client.connectionState != .disconnected {
                 Button("Verbindung trennen", role: .destructive) {
+                    runtime.stopListening()
                     client.disconnect()
                 }
             }

@@ -206,9 +206,12 @@ open TCCue.xcodeproj
 
 ## Android-App
 
-Gleicher Umfang wie die iOS-App. Das Banner ist hier eine laufende Mitteilung: ab Android 16
-als Live-Update oben auf dem Sperrbildschirm und in der Statusleiste, darunter als normale
-Mitteilung. Aufgaben abhaken und Mithören beenden geht auch dort.
+Gleicher Umfang wie die iOS-App. Das Banner ist hier eine laufende Mitteilung im selben
+Aussehen. Aufgaben lassen sich auf dem Sperrbildschirm direkt abhaken; aufgezogen zeigt es
+auch Timecode, Aufgabentext und „Beenden“. Zu lange Titel laufen durch (ab Android 12).
+
+Bei Samsung erscheint das Banner auf dem Sperrbildschirm erst, wenn Mitteilungen dort als Karten
+gezeigt werden: Einstellungen → Sperrbildschirm und AOD → Benachrichtigungsstil → Karten.
 
 Bauen und Installieren: siehe [android/README.md](android/README.md).
 

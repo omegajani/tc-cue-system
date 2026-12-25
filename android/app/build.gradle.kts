@@ -13,8 +13,8 @@ android {
         minSdk = 26
         // 37 verlangt eine zusätzliche Freigabe für das lokale Netz (ACCESS_LOCAL_NETWORK)
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1"
+        versionCode = 5
+        versionName = "2.3"
     }
 
     compileOptions {

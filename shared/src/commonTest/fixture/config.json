@@ -1,0 +1,31 @@
+{
+  "activeShowId": "test",
+  "tc": {
+    "source": "simulator",
+    "audioChannel": "left",
+    "oscPort": 9000,
+    "rtpmidiPort": 5004,
+    "rtpmidiName": "QLyst Test"
+  },
+  "access": {
+    "adminPassword": "test-admin",
+    "gewerkPasswords": {
+      "ton": "test-ton"
+    },
+    "meisterPasswords": {
+      "ton": "test-ton-meister"
+    }
+  },
+  "gewerkPositions": {
+    "ton": [
+      "Monitor",
+      "FOH",
+      "Radioraum",
+      "Extra"
+    ]
+  },
+  "control": {
+    "enabled": false,
+    "oscPort": 9001
+  }
+}

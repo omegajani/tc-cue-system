@@ -1,0 +1,103 @@
+[
+  {
+    "id": "test",
+    "name": "Testshow",
+    "date": "2026-12-25",
+    "positions": [
+      {
+        "id": "p",
+        "name": "Song 1",
+        "startTc": "00:00:00:00",
+        "endTc": "00:10:00:00"
+      }
+    ],
+    "cues": [
+      {
+        "id": "allg",
+        "tc": "00:00:10:00",
+        "title": "Für alle",
+        "message": "Allgemeiner Hinweis",
+        "color": "#888888"
+      },
+      {
+        "id": "radio",
+        "tc": "00:00:20:00",
+        "title": "Ton Radioraum",
+        "message": "",
+        "color": "#3b82f6",
+        "gewerk": "ton",
+        "positions": [
+          "Radioraum"
+        ]
+      },
+      {
+        "id": "foh",
+        "tc": "00:00:30:00",
+        "title": "Ton FOH",
+        "message": "",
+        "color": "#a855f7",
+        "gewerk": "ton",
+        "positions": [
+          "FOH"
+        ]
+      },
+      {
+        "id": "licht",
+        "tc": "00:00:40:00",
+        "title": "Nur Licht",
+        "message": "",
+        "color": "#f59e0b",
+        "gewerk": "licht"
+      },
+      {
+        "id": "ton",
+        "tc": "00:00:50:00",
+        "title": "Ton alle",
+        "message": "",
+        "color": "#10b981",
+        "gewerk": "ton"
+      }
+    ],
+    "checklists": [
+      {
+        "id": "lr",
+        "title": "Radio nach Licht-Cue",
+        "trigger": {
+          "type": "after-cue",
+          "cueId": "licht"
+        },
+        "gewerk": "ton",
+        "positions": [
+          "Radioraum"
+        ],
+        "items": [
+          {
+            "id": "a",
+            "text": "Batterie",
+            "checked": false
+          },
+          {
+            "id": "a2",
+            "text": "Antenne",
+            "checked": false
+          }
+        ]
+      },
+      {
+        "id": "ll",
+        "title": "Lichtliste",
+        "trigger": {
+          "type": "before-first-cue"
+        },
+        "gewerk": "licht",
+        "items": [
+          {
+            "id": "b",
+            "text": "Lampe",
+            "checked": false
+          }
+        ]
+      }
+    ]
+  }
+]

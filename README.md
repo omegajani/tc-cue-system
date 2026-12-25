@@ -204,6 +204,28 @@ open TCCue.xcodeproj
 - **Ohne bezahlten Apple-Account** läuft die Installation nach 7 Tagen ab und muss per
   Xcode erneuert werden. Push-Updates sind damit nicht möglich.
 
+## Android-App
+
+Gleicher Umfang wie die iOS-App. Das Banner ist hier eine laufende Mitteilung: ab Android 16
+als Live-Update oben auf dem Sperrbildschirm und in der Statusleiste, darunter als normale
+Mitteilung. Aufgaben abhaken und Mithören beenden geht auch dort.
+
+Bauen und Installieren: siehe [android/README.md](android/README.md).
+
+### Gemeinsamer Code (`shared/`)
+
+Logik und Bildschirme liegen in `shared/` (Kotlin Multiplatform, Compose Multiplatform).
+Die Android-App nutzt sie bereits, die iOS-App ist noch reines Swift und wird als Nächstes
+umgestellt. Bis dahin müssen Änderungen an der App-Logik in beiden Fassungen gemacht werden.
+
+Eigen je System bleibt, was an der Schnittstelle `Platform` hängt: Banner, Hintergrundbetrieb,
+Vibration, Mitteilungen und die Suche nach Servern im Netz.
+
+```bash
+scripts/test-shared.sh        # Tests gegen einen echten Server mit Testdaten
+scripts/test-shared.sh ios    # dieselben Tests im iOS-Simulator
+```
+
 ## Gemeinsam entwickeln
 
 Vor der Arbeit den aktuellen Stand laden:
@@ -239,5 +261,6 @@ web-ui/       Browser-Oberfläche (eine index.html) inkl. App-Icon
 scripts/      Installation, Start/Stop, Updates, Show-Abgleich (sync-show.mjs)
 .githooks/    pre-commit / post-merge für den Show-Abgleich
 ios/            iOS-App mit Live Activity (siehe „iOS-App“)
-android/        natives Projekt-Gerüst für spätere Weiterentwicklung
+android/        Android-App (siehe „Android-App“)
+shared/         gemeinsamer Code der Apps: Logik, Bildschirme, Tests
 ```

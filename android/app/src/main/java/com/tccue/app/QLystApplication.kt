@@ -1,9 +1,6 @@
 package com.tccue.app
 
 import android.app.Application
-import com.qlyst.shared.AndroidStore
-import com.qlyst.shared.ShowClient
-import com.qlyst.shared.ShowRuntime
 import kotlinx.coroutines.MainScope
 
 /** Lebt so lange wie der Prozess, damit das Mithören die Oberfläche überdauert. */

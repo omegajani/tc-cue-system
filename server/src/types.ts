@@ -115,12 +115,30 @@ export interface AppConfig {
   control: ControlConfig;
   access: ShowAccess;
   // Crew-Positionen je Gewerk (z. B. ton: ["FOH","Monitor"]). Fehlt ein Gewerk,
-  // gelten die im Client hinterlegten Standards.
+  // gelten die Standards aus masterData.ts.
   gewerkPositions: Record<string, string[]>;
 }
 
-/** Was jeder Client sehen darf: Konfiguration ohne Passwörter. */
+export interface Gewerk {
+  id: string;
+  label: string;
+  glyph: string;
+  color: string;
+  positions: string[];
+}
+
+/** Wann das Mithören in den Apps von selbst endet, in Sekunden. */
+export interface ListeningTimes {
+  afterLastCue: number;  // letzter eigener Cue durch, Timecode steht, nichts mehr zu erledigen
+  pause: number;         // Timecode steht, es kommt aber noch etwas
+  waiting: number;       // seit dem Start noch kein Timecode
+  maximum: number;       // danach ist immer Schluss
+}
+
+/** Was jeder Client sehen darf: Konfiguration ohne Passwörter, dazu die Stammdaten. */
 export interface PublicConfig extends Omit<AppConfig, "access"> {
+  gewerke: Gewerk[];
+  listening: ListeningTimes;
   access: {
     gated: boolean;                                              // Admin-Passwort gesetzt → Login nötig
     gewerke: Record<string, { position: boolean; meister: boolean }>; // welche Gewerk-Passwörter gesetzt sind

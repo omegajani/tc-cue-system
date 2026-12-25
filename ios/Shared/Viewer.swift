@@ -1,13 +1,17 @@
 import Foundation
 
-/// Gewerke wie in der Web-App (GEWERKE). Die Positionen kommen vom Server, falls dort
-/// gepflegt, sonst gelten diese.
-struct Gewerk: Identifiable, Equatable {
+/// Kommt vom Server (server/src/masterData.ts). Die Positionen gelten, solange dort keine
+/// eigene Liste gepflegt ist.
+struct Gewerk: Codable, Identifiable, Equatable {
     let id: String
     let label: String
     let positions: [String]
 
-    static let all = [
+    /// Zuletzt vom Server gemeldet.
+    static var all: [Gewerk] { MasterData.current.gewerke }
+
+    /// Nur bis zur ersten Verbindung und für ältere Server. Änderungen gehören in den Server.
+    static let builtIn = [
         Gewerk(id: "licht", label: "Licht", positions: ["Stellwerk", "Verfolger 1", "Verfolger 2"]),
         Gewerk(id: "ton", label: "Ton", positions: ["Monitor", "FOH", "Radioraum"]),
         Gewerk(id: "buehne", label: "Bühne", positions: ["Bühnenmeister", "Seite Links", "Seite Rechts", "Schnürboden"]),

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <ImageView android:id="@+id/bar" android:layout_width="20dp" android:layout_height="5dp" android:src="@drawable/banner_bar" android:contentDescription="@null" />
+        <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:textSize="10sp" android:textColor="#FFFFFFFF" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:layout_weight="1" android:ellipsize="end" android:letterSpacing="0.08" android:layout_marginStart="7dp" />
+        <Chronometer android:id="@+id/tc_running" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="monospace" android:textSize="14sp" android:textColor="#D1FFFFFF" android:maxLines="1" android:includeFontPadding="false" />
+        <TextView android:id="@+id/tc_still" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="monospace" android:textSize="14sp" android:textColor="#D1FFFFFF" android:maxLines="1" android:includeFontPadding="false" />
+        <TextView android:id="@+id/stop" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="12sp" android:textColor="#E6FFFFFF" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:text="Beenden" android:background="@drawable/banner_pill" android:paddingHorizontal="12dp" android:paddingVertical="7dp" android:layout_marginStart="10dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextView android:id="@+id/cue_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="19sp" android:textColor="#FFFFFFFF" android:maxLines="2" android:includeFontPadding="false" android:textStyle="bold" android:ellipsize="end" />
+            <!-- Lauftext: Der Titel steht zweimal hintereinander und rückt um genau eine Länge weiter -->
+            <FrameLayout android:id="@+id/cue_scroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:layoutAnimation="@anim/banner_scroll" android:visibility="gone">
+                <FrameLayout android:id="@+id/cue_scroll_step" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false">
+                    <TextView android:id="@+id/cue_scroll_text" android:layout_width="4000dp" android:layout_height="wrap_content"
+                        android:textSize="19sp" android:textColor="#FFFFFFFF" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+                </FrameLayout>
+            </FrameLayout>
+        </FrameLayout>
+        <TextView android:id="@+id/cue_tc" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="monospace" android:textSize="12sp" android:textColor="#FFFFFFFF" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:layout_marginStart="8dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/next_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="10sp" android:textColor="#FFFFFFFF" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:text="DANACH" android:letterSpacing="0.08" android:layout_marginEnd="8dp" />
+        <TextView android:id="@+id/next_title" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:textSize="13sp" android:textColor="#B8FFFFFF" android:maxLines="1" android:includeFontPadding="false" android:layout_weight="1" android:ellipsize="end" />
+        <TextView android:id="@+id/next_tc" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="monospace" android:textSize="11sp" android:textColor="#8AFFFFFF" android:maxLines="1" android:includeFontPadding="false" android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/task" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="11dp" android:paddingHorizontal="12dp" android:gravity="center_vertical" android:background="@drawable/banner_task">
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/banner_circle" android:contentDescription="@null" />
+        <TextView android:id="@+id/task_text" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:textSize="13sp" android:textColor="#E6FFFFFF" android:maxLines="1" android:includeFontPadding="false" android:layout_weight="1" android:ellipsize="end" android:layout_marginStart="10dp" />
+        <TextView android:id="@+id/task_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="10sp" android:textColor="#FF40CBE0" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:layout_marginStart="8dp" />
+    </LinearLayout>
+</LinearLayout>

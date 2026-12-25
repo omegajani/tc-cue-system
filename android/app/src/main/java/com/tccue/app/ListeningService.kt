@@ -8,7 +8,6 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import com.qlyst.shared.ListeningRule
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -17,7 +16,7 @@ import kotlinx.coroutines.launch
  * Hält die App beim Mithören wach. Ohne Vordergrunddienst friert Android sie kurz nach dem
  * Sperren ein: Die Verbindung stirbt und der Cue-Alarm bleibt aus.
  *
- * Ob mitgehört wird, entscheidet allein [com.qlyst.shared.ShowRuntime]; der Dienst folgt nur.
+ * Ob mitgehört wird, entscheidet allein [com.tccue.app.ShowRuntime]; der Dienst folgt nur.
  */
 class ListeningService : Service() {
     private val runtime get() = (application as QLystApplication).runtime
@@ -58,7 +57,7 @@ class ListeningService : Service() {
         if (cpu != null) return
         cpu = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "qlyst:listening")
-            .apply { acquire(ListeningRule.maximum.inWholeMilliseconds + 60_000) }
+            .apply { acquire((MasterData.current.listening.maximum * 1000).toLong() + 60_000) }
         @Suppress("DEPRECATION")
         wifi = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
             .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "qlyst:listening")

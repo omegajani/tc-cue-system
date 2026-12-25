@@ -1444,6 +1444,7 @@ let _checklistTriggeredAtTc = new Map(); // checklist id -> Show-TC (Sekunden) b
 let _autoClosedChecklistIds = new Set(); // verhindert wiederholte Auto-Schluss-Requests für dieselbe Checklist
 // Programm-Konfiguration vom Server (ohne Passwörter): TC-Eingang, Crew-Positionen,
 // Zugangsschutz an/aus, aktive Show. Aktualisiert per WS-Event CONFIG_CHANGED.
+let _started = false;   // erstes Laden von Konfiguration und Shows ist durch
 let appConfig = null;
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1803,7 +1804,7 @@ function connect() {
     if (document.getElementById('view-settings').classList.contains('active')) loadNetworkInfo();
     // Während der Trennung kann sich die Konfiguration geändert haben (andere
     // Show geladen, Server neu gestartet …)
-    if (appConfig) refreshConfig();
+    if (_started) refreshConfig();
   };
   sock.onclose = () => {
     if (gen !== wsGeneration) return;
@@ -1941,7 +1942,7 @@ async function saveControlConfig() {
     midiPort: document.getElementById('c-control-midi-port').value || '',
   };
   const cfg = await api('PUT', '/api/config', { control }).catch(() => null);
-  if (cfg) appConfig = cfg;
+  if (cfg) setConfig(cfg);
   setTimeout(loadControlStatus, 400);
 }
 
@@ -1956,14 +1957,25 @@ function showSwitchToast(text) {
   _switchToastTimer = setTimeout(() => el.classList.remove('show'), 6000);
 }
 
+function setConfig(cfg) {
+  const changed = JSON.stringify(cfg?.gewerke) !== JSON.stringify(appConfig?.gewerke);
+  appConfig = cfg;
+  if (!changed) return;
+  GEWERKE = cfg?.gewerke || [];
+  loginRenderGewerke();
+  renderIdentityBadge();
+  renderSettingsIdentity();
+  if (_playlistVisible) { _playlistSig = ''; renderPlaylist(); } // Farbe kommt vom Gewerk
+}
+
 // Programm-Konfiguration hat sich geändert (anderes Gerät, Server-Neustart,
 // eigene Änderung): übernehmen und abhängige UI nachziehen.
 function onConfigChanged(cfg) {
   if (!cfg) return;
   const prev = appConfig;
-  appConfig = cfg;
+  setConfig(cfg);
   if (!prev || prev.access?.gated !== cfg.access?.gated) resolveLoginGate();
-  if (JSON.stringify(prev?.gewerkPositions) !== JSON.stringify(cfg.gewerkPositions)) renderCrewPositions();
+  if (JSON.stringify(prev?.gewerke) !== JSON.stringify(cfg.gewerke) || JSON.stringify(prev?.gewerkPositions) !== JSON.stringify(cfg.gewerkPositions)) renderCrewPositions();
   if (document.getElementById('view-settings').classList.contains('active')) {
     if (JSON.stringify(prev?.tc) !== JSON.stringify(cfg.tc)) restoreTcSourceUI(false);
     loadAlarmSounds();   // ein anderes Gerät kann einen Alarmton hoch- oder weggeladen haben
@@ -2945,7 +2957,7 @@ async function mutateGewerkPositions(gewerkId, fn) {
   appConfig = { ...appConfig, gewerkPositions: gp };
   renderCrewPositions();
   const cfg = await api('PUT', '/api/config', { gewerkPositions: gp }).catch(() => null);
-  if (cfg) appConfig = cfg;
+  if (cfg) setConfig(cfg);
 }
 
 function addCrewPosition(gewerkId) {
@@ -3218,7 +3230,7 @@ async function deleteSelectedShow() {
   if (!confirm(`Show „${show.name}" löschen?\n\nVorher wird automatisch eine Sicherung angelegt; unter „Sicherungen → Gelöschte Shows" lässt sie sich wiederherstellen.${active}`)) return;
   await api('DELETE', `/api/shows/${id}`).catch(() => {});
   const cfg = await api('GET', '/api/config').catch(() => null);
-  if (cfg) appConfig = cfg;
+  if (cfg) setConfig(cfg);
   await loadAdmin();
   if (appConfig?.activeShowId && appConfig.activeShowId !== currentShowId) await switchToShow(appConfig.activeShowId);
 }
@@ -4125,7 +4137,7 @@ function showTcSourcePanels(val) {
 // seine Empfänger (USB-MIDI, rtpMIDI, OSC, Art-Net) selbst passend dazu.
 async function saveTcConfig(patch) {
   const cfg = await api('PUT', '/api/config', { tc: patch }).catch(() => null);
-  if (cfg) appConfig = cfg;
+  if (cfg) setConfig(cfg);
   setTimeout(refreshActiveSourceStatus, 400);
   return cfg;
 }
@@ -4654,16 +4666,10 @@ function esc(str) {
 // ════════════════════════════════════════════════════════════════════════════
 // LOGIN
 // ════════════════════════════════════════════════════════════════════════════
-const GEWERKE = [
-  { id: 'licht',  label: 'Licht',  glyph: '☀', color: '#f59e0b', positions: ['Stellwerk', 'Verfolger 1', 'Verfolger 2'] },
-  { id: 'ton',    label: 'Ton',    glyph: '♪', color: '#3b82f6', positions: ['Monitor', 'FOH', 'Radioraum'] },
-  { id: 'buehne', label: 'Bühne',  glyph: '◑', color: '#a855f7', positions: ['Bühnenmeister', 'Seite Links', 'Seite Rechts', 'Schnürboden'] },
-  { id: 'regie',  label: 'Regie',  glyph: '◎', color: '#2dd4bf', positions: ['Inspizient', 'Regie-Pult'] },
-  { id: 'video',  label: 'Video',  glyph: '▦', color: '#ec4899', positions: ['Projektion'] },
-];
+let GEWERKE = [];   // Stammdaten vom Server (server/src/masterData.ts), gesetzt in setConfig()
 
 // Crew-Positionen eines Gewerks: aus der Programm-Konfiguration (programmweit),
-// sonst die in GEWERKE hinterlegten Standardwerte. Eine gespeicherte Liste ist
+// sonst die Standardwerte aus GEWERKE. Eine gespeicherte Liste ist
 // maßgeblich (erlaubt Hinzufügen UND Entfernen von Positionen).
 function positionsForGewerk(gewerkId) {
   const custom = appConfig?.gewerkPositions?.[gewerkId];
@@ -4853,18 +4859,7 @@ function applyIdentity(identity, persist) {
   _identity = identity;
   if (persist) { try { localStorage.setItem('ql-login', JSON.stringify(identity)); } catch(_) {} }
   document.getElementById('login-screen').classList.add('hidden');
-  const badge = document.getElementById('hdr-gewerk');
-  badge.classList.add('show');
-  const dot = document.getElementById('hdr-gewerk-dot');
-  const label = document.getElementById('hdr-gewerk-label');
-  if (identity.level === 'admin') {
-    dot.style.background = 'var(--accent)';
-    label.textContent = 'Admin';
-  } else {
-    const g = GEWERKE.find(x => x.id === identity.gewerk);
-    dot.style.background = g ? g.color : 'var(--muted)';
-    label.textContent = `${g ? g.label : identity.gewerk} · ${identity.level === 'meister' ? 'Meister' : identity.position}`;
-  }
+  renderIdentityBadge();
   applyTabGating();
   if (currentShowId) {
     _liveCueRenderSignature = ''; // Rollenwechsel → Live-Liste zwingend neu filtern/rendern
@@ -4874,6 +4869,17 @@ function applyIdentity(identity, persist) {
   }
   renderSettingsIdentity();
   if (document.getElementById('view-settings').classList.contains('active')) openSettings();
+}
+
+// Schild oben mit Gewerk und Position. Eine gespeicherte Anmeldung greift schon,
+// bevor die Gewerke vom Server da sind; setConfig() zeichnet es dann neu.
+function renderIdentityBadge() {
+  if (!_identity) return;
+  const isAdmin = _identity.level === 'admin';
+  const g = GEWERKE.find(x => x.id === _identity.gewerk);
+  document.getElementById('hdr-gewerk').classList.add('show');
+  document.getElementById('hdr-gewerk-dot').style.background = isAdmin ? 'var(--accent)' : g ? g.color : 'var(--muted)';
+  document.getElementById('hdr-gewerk-label').textContent = isAdmin || GEWERKE.length ? identityLabel(_identity) : '';
 }
 
 function identityLabel(identity) {
@@ -4933,7 +4939,6 @@ function applyTabGating() {
 }
 
 function loginInit() {
-  loginRenderGewerke();
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('ql-login') || 'null'); } catch(_) {}
   // Gespeicherte Identität (auch altes Format { gewerk, position } migrieren)
@@ -4975,7 +4980,8 @@ loginInit();
     api('GET', '/api/config').catch(() => null),
     api('GET', '/api/shows').catch(() => []),
   ]);
-  appConfig = cfg;
+  if (cfg) setConfig(cfg);
+  _started = true;
   allShows = shows;
   if (shows.length) {
     // Aktive Show vom Server (überlebt Neustarts), sonst die erste

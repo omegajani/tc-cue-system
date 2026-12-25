@@ -1,48 +1,36 @@
-# TC Cue – Android App
+# QLyst für Android
 
-Android-Gegenstück zur iOS-App: zeigt den laufenden Timecode, die aktuelle
-Show-Position und Letzter/Aktueller/Nächster Cue live vom TC-Cue-Server.
+Zeigt Cues, Timecode und fällige Aufgaben vom QLyst-Server, auch bei gesperrtem Handy.
+Logik und Bildschirme kommen aus [`../shared`](../shared); hier liegt nur, was Android selbst
+erledigen muss: Vordergrunddienst, Mitteilungen, Vibration und die Suche im Netz.
 
-## Features
+## Bauen
 
-- **Live-Ansicht** – laufender Timecode im Header, Position mit
-  Fortschrittsbalken, komplette scrollbare Cue-Liste; bei Cue-Wechsel
-  scrollt die Liste automatisch zum aktuellen Cue; Cue gedrückt halten
-  zeigt Details (loslassen blendet sie wieder aus)
-- **Vibrationsalarm** bei jedem Cue-Fire — auch bei ausgeschaltetem
-  Display (Foreground Service hält die Verbindung)
-- **Live-Update-Notification** (Android 16+): aktueller Cue mit
-  Show-Fortschritt als promoted Notification; auf Samsung One UI 8.5
-  als Now-Bar-/Live-Karte
-- **mDNS-Discovery** – findet Server im Netzwerk automatisch
-  (`_tccue._tcp`); Kandidaten werden per `/api/health` verifiziert,
-  damit veraltete mDNS-Caches keine falschen IPs anzeigen
-- **Auto-Reconnect** mit exponentiellem Backoff; sofortiger Reconnect,
-  wenn die App in den Vordergrund kommt
-- Display bleibt während der Show an
-
-## Build
-
-Voraussetzungen: JDK 17+, Android SDK (Pfad in `local.properties`).
+Voraussetzungen: JDK 17 oder neuer, Android SDK mit Plattform 37.1 (Pfad in `local.properties`).
 
 ```bash
 cd android
-./gradlew assembleDebug
+./gradlew :app:assembleDebug
 ```
 
-APK liegt danach unter `app/build/outputs/apk/debug/app-debug.apk`.
+Die APK liegt danach unter `app/build/outputs/apk/debug/app-debug.apk`. Sie lässt sich per
+`adb install -r` aufspielen oder auf dem Handy öffnen („Installation aus dieser Quelle
+zulassen“). Updates klappen nur mit APKs vom selben Rechner, weil jeder seinen eigenen
+Test-Schlüssel hat; sonst vorher deinstallieren.
 
-Installieren per ADB:
+Läuft ab Android 8.
 
-```bash
-adb install app/build/outputs/apk/debug/app-debug.apk
-```
+## Benutzen
 
-## Verbindung
+1. **Einstellungen → Server:** gefundenen Server antippen oder Adresse eintragen, „Verbinden“.
+2. **Live:** falls nötig Passwort eingeben und Position wählen.
+3. **Mithören starten**, dann sperren.
 
-1. Server starten (`Start.command` bzw. `npm run dev` im `server/`-Ordner)
-2. App öffnen → **Einstellungen**
-3. Gefundenen Server antippen oder URL manuell eingeben (`<server-ip>:3000`)
-4. **Verbinden**
+Mithören endet per „Beenden“ in App oder Banner, durch Wegwischen von Banner oder App und von
+selbst nach denselben Zeiten wie auf dem iPhone.
 
-Handy und Server müssen im selben Netzwerk sein.
+- **Mitteilungen** müssen erlaubt sein, sonst gibt es kein Banner. Die App fragt beim ersten Mal.
+- **Akkusparen:** Manche Hersteller beenden Apps im Hintergrund trotz laufender Mitteilung.
+  Beim Mithören bietet die App deshalb an, sie davon auszunehmen. Vor der ersten Show mit dem
+  eigenen Handy ausprobieren.
+- Handy und Server müssen im selben Netz sein.

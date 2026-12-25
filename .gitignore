@@ -23,6 +23,8 @@ android/app/build/
 android/local.properties
 android/.idea/
 android/captures/
+android/.kotlin/
+shared/build/
 *.apk
 *.aab
 

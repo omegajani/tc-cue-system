@@ -12,16 +12,11 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.media.AudioAttributes
 import android.provider.Settings
-import com.qlyst.shared.Banner
-import com.qlyst.shared.Cue
-import com.qlyst.shared.Platform
-import com.qlyst.shared.PlatformProblem
-import com.qlyst.shared.PlatformTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** Android-Seite von [Platform]: Vordergrunddienst, Mitteilungen, Vibration, Suche im Netz. */
+/** Vordergrunddienst, Mitteilungen, Vibration, Suche im Netz. */
 class AndroidPlatform(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -39,16 +34,10 @@ class AndroidPlatform(
     var banner: Banner? = null
         private set
 
-    override val defaultServer = ""
     override val problem = MutableStateFlow<PlatformProblem?>(null)
     override val servers = discovery.servers
     override fun startDiscovery() = discovery.start()
     override fun stopDiscovery() = discovery.stop()
-
-    override val texts = PlatformTexts(
-        listeningHelp = ".",
-        notificationsDenied = "Mitteilungen sind für QLyst ausgeschaltet. Bitte in den Android-Einstellungen erlauben.",
-    )
 
     // Hintergrundbetrieb
 

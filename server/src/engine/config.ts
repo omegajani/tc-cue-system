@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { AppConfig, ControlConfig, LEGACY_SHOW_FIELDS, PublicConfig, ShowAccess, TCSource, TcConfig } from "../types.js";
+import { GEWERKE, LISTENING } from "../masterData.js";
 import { DATA_DIR, getShows, saveShows, writeFileAtomic } from "./store.js";
 
 // Programm-Konfiguration: alles, was für die ganze Anlage gilt (TC-Eingang,
@@ -184,12 +185,12 @@ export function setAccess(raw: unknown): void {
 
 export function getPublicConfig(): PublicConfig {
   const { access, ...rest } = getConfig();
-  const gewerke: PublicConfig["access"]["gewerke"] = {};
+  const passwords: PublicConfig["access"]["gewerke"] = {};
   const ids = new Set([...Object.keys(access.gewerkPasswords ?? {}), ...Object.keys(access.meisterPasswords ?? {})]);
   for (const g of ids) {
-    gewerke[g] = { position: !!access.gewerkPasswords?.[g], meister: !!access.meisterPasswords?.[g] };
+    passwords[g] = { position: !!access.gewerkPasswords?.[g], meister: !!access.meisterPasswords?.[g] };
   }
-  return { ...rest, access: { gated: !!access.adminPassword, gewerke } };
+  return { ...rest, gewerke: GEWERKE, listening: LISTENING, access: { gated: !!access.adminPassword, gewerke: passwords } };
 }
 
 export type LoginResult = { level: "admin" } | { level: "meister" | "position"; gewerk: string };

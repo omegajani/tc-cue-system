@@ -16,7 +16,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "QLyst"
 include(":app")
-
-// Gemeinsamer Code von Android- und iOS-App
-include(":shared")
-project(":shared").projectDir = file("../shared")

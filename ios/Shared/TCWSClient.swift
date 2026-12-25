@@ -20,6 +20,8 @@ final class TCWSClient: ObservableObject {
     @Published private(set) var activeShow: ShowModel?
     /// Crew-Positionen je Gewerk, wie am Server gepflegt.
     @Published private(set) var gewerkPositions: [String: [String]] = [:]
+    /// Damit die Oberfläche neue Gewerke und Zeiten sofort zeigt.
+    @Published private(set) var masterData = MasterData.current
     @Published private(set) var viewer = Viewer(blocked: true)
     @Published private(set) var access = Access.stored
     /// Zugangsschutz am Server aktiv? `nil`, solange noch nie abgefragt. Wird gemerkt, damit
@@ -249,6 +251,7 @@ final class TCWSClient: ObservableObject {
             try? await Task.sleep(for: .seconds(3))
             return await loadConfig()
         }
+        if MasterData.update(from: data) { masterData = .current }
         let positions = config.gewerkPositions ?? [:]
         if positions != gewerkPositions { gewerkPositions = positions }
         let gated = config.access?.gated ?? false

@@ -9,10 +9,6 @@ import android.net.Uri
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.qlyst.shared.Banner
-import com.qlyst.shared.Cue
-import com.qlyst.shared.Show
-import com.qlyst.shared.Timecode
 
 /**
  * Das Banner und die Cue-Meldungen. Ab Android 16 ist das Banner ein Live-Update: oben auf dem

@@ -199,7 +199,7 @@ open TCCue.xcodeproj
 - **Freigaben:** lokales Netzwerk, Live-Aktivitäten, Mitteilungen und Standort („Beim
   Verwenden der App“). Der Standort wird weder gespeichert noch gesendet. Ohne ihn lehnt
   iOS Banner-Updates bei gesperrtem Handy ab.
-- **Von selbst zu Ende:** 5 Minuten nach dem letzten eigenen Cue, in Pausen nach 45 Minuten
+- **Von selbst zu Ende** (Vorgaben, änderbar am Server): 5 Minuten nach dem letzten eigenen Cue, in Pausen nach 45 Minuten
   ohne Timecode, ohne jeden Timecode nach 2 Stunden, spätestens nach 4 Stunden.
 - **Ohne bezahlten Apple-Account** läuft die Installation nach 7 Tagen ab und muss per
   Xcode erneuert werden. Push-Updates sind damit nicht möglich.
@@ -212,19 +212,30 @@ Mitteilung. Aufgaben abhaken und Mithören beenden geht auch dort.
 
 Bauen und Installieren: siehe [android/README.md](android/README.md).
 
-### Gemeinsamer Code (`shared/`)
-
-Logik und Bildschirme liegen in `shared/` (Kotlin Multiplatform, Compose Multiplatform).
-Die Android-App nutzt sie bereits, die iOS-App ist noch reines Swift und wird als Nächstes
-umgestellt. Bis dahin müssen Änderungen an der App-Logik in beiden Fassungen gemacht werden.
-
-Eigen je System bleibt, was an der Schnittstelle `Platform` hängt: Banner, Hintergrundbetrieb,
-Vibration, Mitteilungen und die Suche nach Servern im Netz.
-
 ```bash
-scripts/test-shared.sh        # Tests gegen einen echten Server mit Testdaten
-scripts/test-shared.sh ios    # dieselben Tests im iOS-Simulator
+scripts/test-android.sh   # Tests gegen einen echten Server mit Testdaten
 ```
+
+## Was die Apps vom Server bekommen
+
+Die iOS-App ist Swift, die Android-App Kotlin. Was sich im Betrieb ändert, steht nur im Server.
+Web, iPhone und Android holen es über `GET /api/config`, ein App-Update ist dafür nicht nötig:
+
+- **Shows, Cues, Aufgaben, Passwörter, Crew-Positionen:** über die Web-Oberfläche.
+- **Gewerke und Endzeiten beim Mithören:** in
+  [server/src/masterData.ts](server/src/masterData.ts), gilt nach dem Neustart des Servers.
+
+Die Apps merken sich den letzten Stand. Die in den Apps eingebauten Werte gelten nur bis zur
+ersten Verbindung und für ältere Server.
+
+Diese Regeln stehen weiterhin in jeder App selbst und müssen bei Änderungen überall nachgezogen
+werden:
+
+| Regel | Web (`web-ui/index.html`) | iPhone (`ios/Shared/`) | Android (`android/app/…/app/`) |
+|---|---|---|---|
+| Wer sieht welche Cues? | `cueVisibleToIdentity` | `Viewer.swift` | `Viewer.kt` |
+| Wann ist eine Aufgabenliste fällig? | `renderLiveChecklists` | `ChecklistSchedule.swift` | `Rules.kt` |
+| Wann endet das Mithören? | – | `ListeningRule.swift` | `Rules.kt` |
 
 ## Gemeinsam entwickeln
 
@@ -262,5 +273,4 @@ scripts/      Installation, Start/Stop, Updates, Show-Abgleich (sync-show.mjs)
 .githooks/    pre-commit / post-merge für den Show-Abgleich
 ios/            iOS-App mit Live Activity (siehe „iOS-App“)
 android/        Android-App (siehe „Android-App“)
-shared/         gemeinsamer Code der Apps: Logik, Bildschirme, Tests
 ```

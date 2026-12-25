@@ -1,8 +1,7 @@
 # QLyst für Android
 
 Zeigt Cues, Timecode und fällige Aufgaben vom QLyst-Server, auch bei gesperrtem Handy.
-Logik und Bildschirme kommen aus [`../shared`](../shared); hier liegt nur, was Android selbst
-erledigen muss: Vordergrunddienst, Mitteilungen, Vibration und die Suche im Netz.
+Gewerke, Crew-Positionen und Endzeiten kommen vom Server (siehe [README](../README.md)).
 
 ## Bauen
 

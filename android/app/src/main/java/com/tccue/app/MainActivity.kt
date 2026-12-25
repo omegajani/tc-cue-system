@@ -9,7 +9,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
-import com.qlyst.shared.ui.QLystApp
+import com.tccue.app.ui.QLystApp
 import kotlinx.coroutines.CompletableDeferred
 
 class MainActivity : ComponentActivity() {

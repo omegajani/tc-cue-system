@@ -26,7 +26,8 @@ struct SettingsView: View {
                     client: client,
                     access: client.access,
                     isGated: client.isGated == true,
-                    serverPositions: client.gewerkPositions
+                    serverPositions: client.gewerkPositions,
+                    gewerke: client.masterData.gewerke
                 )
                 feedbackSection
                 listeningSection
@@ -130,7 +131,8 @@ struct SettingsView: View {
         } header: {
             Text("Beim Mithören")
         } footer: {
-            Text("Mithören startest und beendest du im Tab „Live“. Es endet auch, wenn du das Banner oder die App wegwischst, und von selbst 5 Minuten nach deinem letzten Cue, in Pausen nach 45 Minuten, spätestens nach 4 Stunden. „Bei Cue melden“ vibriert dreimal und zeigt eine Mitteilung, auch auf der Apple Watch. Der grobe Standort dient nur dazu, dass iOS Updates zulässt; er wird nicht gespeichert oder gesendet.")
+            let times = client.masterData.listening
+            Text("Mithören startest und beendest du im Tab „Live“. Es endet auch, wenn du das Banner oder die App wegwischst, und von selbst \(ListeningRule.label(times.afterLastCue)) nach deinem letzten Cue, in Pausen nach \(ListeningRule.label(times.pause)), spätestens nach \(ListeningRule.label(times.maximum)). „Bei Cue melden“ vibriert dreimal und zeigt eine Mitteilung, auch auf der Apple Watch. Der grobe Standort dient nur dazu, dass iOS Updates zulässt; er wird nicht gespeichert oder gesendet.")
         }
     }
 
@@ -236,6 +238,7 @@ private struct ViewerSection: View {
     let access: Access?
     let isGated: Bool
     let serverPositions: [String: [String]]
+    let gewerke: [Gewerk]
 
     @AppStorage(Viewer.gewerkKey) private var gewerk = ""
     @AppStorage(Viewer.positionKey) private var position = ""
@@ -254,7 +257,7 @@ private struct ViewerSection: View {
             if !isGated || access?.level == .admin {
                 Picker("Gewerk", selection: $gewerk) {
                     Text("Alle").tag("")
-                    ForEach(Gewerk.all) { Text($0.label).tag($0.id) }
+                    ForEach(gewerke) { Text($0.label).tag($0.id) }
                 }
                 .onChange(of: gewerk) { _, _ in position = "" }
             }
